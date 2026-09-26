@@ -1,0 +1,6 @@
+{
+  "name": "DreamFund",
+  "description": "AI-driven scholarship matching platform connecting academic profiles with funding opportunities.",
+  "permissions": [],
+  "capabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

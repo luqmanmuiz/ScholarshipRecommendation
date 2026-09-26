@@ -1,0 +1,35 @@
+const { defineConfig } = require('vite');
+const react = require('@vitejs/plugin-react');
+const path = require('path');
+
+const reactPlugin = react.default || react;
+
+module.exports = defineConfig({
+  plugins: [
+    reactPlugin({
+      include: /\.(jsx|js|tsx|ts)$/,
+    }),
+  ],
+  root: path.resolve(__dirname),
+  publicDir: path.resolve(__dirname, 'public'),
+  build: {
+    outDir: path.resolve(__dirname, 'dist'),
+    emptyOutDir: true,
+  },
+  server: {
+    host: '0.0.0.0',
+    port: 3000,
+  },
+  esbuild: {
+    loader: 'jsx',
+    include: /src\/.*\.jsx?$/,
+    exclude: [],
+  },
+  optimizeDeps: {
+    esbuildOptions: {
+      loader: {
+        '.js': 'jsx',
+      },
+    },
+  },
+});
