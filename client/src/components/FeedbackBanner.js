@@ -1,7 +1,11 @@
-import { useState, useEffect } from "react";
-import { FaGraduationCap } from "react-icons/fa";
-import { getSessionId } from "../utils/sessionUtils";
+import React, { useState, useEffect } from "react"
+import { Check, Clock, X, MessageSquareQuote } from "lucide-react"
+import { getSessionId } from "../utils/sessionUtils"
 
+/**
+ * Shared FeedbackBanner Component
+ * Token-driven toast/banner collecting quick user application feedback.
+ */
 const FeedbackBanner = ({
   scholarshipId,
   scholarshipTitle,
@@ -9,259 +13,153 @@ const FeedbackBanner = ({
   onApplied,
   isMatched = true,
 }) => {
-  const [isVisible, setIsVisible] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isVisible, setIsVisible] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   useEffect(() => {
-    // Show banner with 3 second delay
     const timer = setTimeout(() => {
-      setIsVisible(true);
-    }, 3000);
+      setIsVisible(true)
+    }, 3000)
 
-    // Auto-dismiss after 30 seconds
     const autoDismissTimer = setTimeout(() => {
-      handleDismiss();
-    }, 33000); // 3s delay + 30s visible
+      handleDismiss()
+    }, 33000)
 
     return () => {
-      clearTimeout(timer);
-      clearTimeout(autoDismissTimer);
-    };
-  }, []);
+      clearTimeout(timer)
+      clearTimeout(autoDismissTimer)
+    }
+  }, [])
 
   const submitFeedback = async (responseType) => {
-    if (isSubmitting) return;
+    if (isSubmitting) return
 
-    setIsSubmitting(true);
-    const sessionId = getSessionId();
+    setIsSubmitting(true)
+    const sessionId = getSessionId()
 
     try {
-      // Get user ID if logged in
-      const userStr = localStorage.getItem("user");
-      const user = userStr ? JSON.parse(userStr) : null;
-      const userId = user?._id || user?.id || null;
+      const userStr = localStorage.getItem("user")
+      const user = userStr ? JSON.parse(userStr) : null
+      const userId = user?._id || user?.id || null
 
-      const response = await fetch(
-        "/api/clicks/feedback",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            scholarshipId,
-            sessionId,
-            responseType,
-            userId,
-          }),
-        }
-      );
+      const response = await fetch("/api/clicks/feedback", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          scholarshipId,
+          sessionId,
+          responseType,
+          userId,
+        }),
+      })
 
-      const data = await response.json();
+      const data = await response.json()
 
       if (data.success) {
-        // Mark this scholarship as responded in localStorage (only for "completed")
-        markScholarshipAsResponded(scholarshipId, responseType);
+        markScholarshipAsResponded(scholarshipId, responseType)
 
-        // Notify parent component if scholarship was marked as applied
         if (responseType === "completed" && onApplied) {
-          onApplied(scholarshipId);
+          onApplied(scholarshipId)
         }
 
-        onClose(responseType);
+        onClose(responseType)
       } else {
-        onClose(responseType);
+        onClose(responseType)
       }
     } catch (error) {
-      onClose(responseType);
+      onClose(responseType)
     } finally {
-      setIsSubmitting(false);
+      setIsSubmitting(false)
     }
-  };
+  }
 
   const handleCompleted = () => {
-    submitFeedback("completed");
-  };
+    submitFeedback("completed")
+  }
 
   const handleNotYet = () => {
-    submitFeedback("not_yet");
-  };
+    submitFeedback("not_yet")
+  }
 
   const handleDismiss = () => {
-    submitFeedback("dismissed");
-  };
+    submitFeedback("dismissed")
+  }
 
   const markScholarshipAsResponded = (scholarshipId, responseType) => {
-    // Only mark as "responded" (prevent future popups) if completed
-    // Allow popups to show again for "not_yet" and "dismissed" responses
     if (responseType === "completed") {
-      // Get user ID from localStorage to make the key user-specific
-      const userStr = localStorage.getItem("user");
-      const user = userStr ? JSON.parse(userStr) : null;
-      const currentUserId = user?._id || user?.id || null;
+      const userStr = localStorage.getItem("user")
+      const user = userStr ? JSON.parse(userStr) : null
+      const currentUserId = user?._id || user?.id || null
 
-      // Use session-specific key format with match status
-      const matchType = isMatched ? "matched" : "nonmatched";
-      const key = `feedbackResponded_${matchType}_${currentUserId || "guest"}`;
-      const responded = JSON.parse(localStorage.getItem(key) || "[]");
+      const matchType = isMatched ? "matched" : "nonmatched"
+      const key = `feedbackResponded_${matchType}_${currentUserId || "guest"}`
+      const responded = JSON.parse(localStorage.getItem(key) || "[]")
       if (!responded.includes(scholarshipId)) {
-        responded.push(scholarshipId);
-        localStorage.setItem(key, JSON.stringify(responded));
+        responded.push(scholarshipId)
+        localStorage.setItem(key, JSON.stringify(responded))
       }
     }
-  };
+  }
 
-  if (!isVisible) return null;
+  if (!isVisible) return null
 
   return (
-    <div
-      style={{
-        position: "fixed",
-        bottom: "20px",
-        right: "20px",
-        backgroundColor: "white",
-        borderRadius: "12px",
-        boxShadow: "0 8px 24px rgba(0,0,0,0.15)",
-        padding: "1.5rem",
-        maxWidth: "380px",
-        width: "calc(100% - 40px)",
-        zIndex: 9999,
-        animation: "slideInUp 0.4s ease-out",
-        border: "1px solid #e5e7eb",
-      }}
-    >
-      <style>
-        {`
-          @keyframes slideInUp {
-            from {
-              transform: translateY(100%);
-              opacity: 0;
-            }
-            to {
-              transform: translateY(0);
-              opacity: 1;
-            }
-          }
-
-          @media (max-width: 768px) {
-            .feedback-banner-container {
-              bottom: 10px !important;
-              right: 10px !important;
-              left: 10px !important;
-              max-width: calc(100% - 20px) !important;
-            }
-          }
-        `}
-      </style>
-
-      {/* Close button */}
+    <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 w-[calc(100%-2rem)] sm:w-96 bg-neutral-50 rounded-xl border border-neutral-200 shadow-xl p-4 sm:p-5 transition-all duration-300">
+      {/* Dismiss Button */}
       <button
         onClick={handleDismiss}
         disabled={isSubmitting}
-        style={{
-          position: "absolute",
-          top: "12px",
-          right: "12px",
-          background: "none",
-          border: "none",
-          fontSize: "1.25rem",
-          color: "#6b7280",
-          cursor: isSubmitting ? "not-allowed" : "pointer",
-          padding: "4px",
-          lineHeight: "1",
-          opacity: isSubmitting ? 0.5 : 1,
-        }}
-        aria-label="Close"
+        className="absolute top-3.5 right-3.5 w-6 h-6 rounded-md text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-1 focus-visible:ring-primary-500"
+        aria-label="Dismiss feedback prompt"
       >
-        ✕
+        <X className="w-4 h-4" strokeWidth={1.75} />
       </button>
 
       {/* Header */}
-      <div style={{ marginBottom: "1rem", paddingRight: "20px" }}>
-        <h3
-          style={{
-            fontSize: "1.1rem",
-            fontWeight: "600",
-            color: "#1f2937",
-            marginBottom: "0.5rem",
-            display: "flex",
-            alignItems: "center",
-            gap: "0.5rem",
-          }}
-        >
-          Help us improve DreamFund!
-          <FaGraduationCap className="w-5 h-5 text-blue-600" />
-        </h3>
-        <p style={{ fontSize: "0.9rem", color: "#6b7280", margin: 0 }}>
-          Did you complete your application?
-        </p>
+      <div className="flex items-start gap-3 pr-6">
+        <div className="w-8 h-8 rounded-lg bg-primary-50 border border-primary-200 text-primary-600 flex items-center justify-center shrink-0">
+          <MessageSquareQuote className="w-4 h-4" strokeWidth={1.75} />
+        </div>
+        <div>
+          <h3 className="text-sm font-bold text-neutral-900 leading-tight">
+            Application Status
+          </h3>
+          <p className="mt-1 text-xs text-neutral-600 leading-normal">
+            Did you submit your application for <span className="font-semibold text-neutral-800">{scholarshipTitle || "this scholarship"}</span>?
+          </p>
+        </div>
       </div>
 
-      {/* Action buttons */}
-      <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+      {/* Response Actions */}
+      <div className="mt-4 grid grid-cols-2 gap-2">
         <button
           onClick={handleCompleted}
           disabled={isSubmitting}
-          style={{
-            width: "100%",
-            padding: "0.75rem 1rem",
-            backgroundColor: "#10b981",
-            color: "white",
-            border: "none",
-            borderRadius: "8px",
-            fontSize: "0.95rem",
-            fontWeight: "500",
-            cursor: isSubmitting ? "not-allowed" : "pointer",
-            transition: "background-color 0.2s",
-            opacity: isSubmitting ? 0.7 : 1,
-          }}
-          onMouseOver={(e) =>
-            !isSubmitting && (e.target.style.backgroundColor = "#059669")
-          }
-          onMouseOut={(e) => (e.target.style.backgroundColor = "#10b981")}
+          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md bg-success-600 text-white hover:bg-success-700 active:bg-success-700 text-xs font-semibold shadow-xs transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-success-500"
         >
-          ✓ Yes, I completed it
+          <Check className="w-3.5 h-3.5" strokeWidth={2} />
+          <span>Yes, applied</span>
         </button>
 
         <button
           onClick={handleNotYet}
           disabled={isSubmitting}
-          style={{
-            width: "100%",
-            padding: "0.75rem 1rem",
-            backgroundColor: "#f59e0b",
-            color: "white",
-            border: "none",
-            borderRadius: "8px",
-            fontSize: "0.95rem",
-            fontWeight: "500",
-            cursor: isSubmitting ? "not-allowed" : "pointer",
-            transition: "background-color 0.2s",
-            opacity: isSubmitting ? 0.7 : 1,
-          }}
-          onMouseOver={(e) =>
-            !isSubmitting && (e.target.style.backgroundColor = "#d97706")
-          }
-          onMouseOut={(e) => (e.target.style.backgroundColor = "#f59e0b")}
+          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md bg-neutral-100 text-neutral-700 hover:bg-neutral-200 hover:text-neutral-900 border border-neutral-300 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-1 focus-visible:ring-primary-500"
         >
-          Not yet
+          <Clock className="w-3.5 h-3.5" strokeWidth={1.75} />
+          <span>Not yet</span>
         </button>
       </div>
 
       {isSubmitting && (
-        <div
-          style={{
-            marginTop: "0.75rem",
-            textAlign: "center",
-            fontSize: "0.85rem",
-            color: "#6b7280",
-          }}
-        >
-          Submitting...
+        <div className="mt-2 text-center text-2xs font-medium text-neutral-500 animate-pulse">
+          Saving response...
         </div>
       )}
     </div>
-  );
-};
+  )
+}
 
-export default FeedbackBanner;
+export default FeedbackBanner

@@ -1,11 +1,14 @@
 const { defineConfig } = require('vite');
 const react = require('@vitejs/plugin-react');
+const tailwindcss = require('@tailwindcss/vite');
 const path = require('path');
 
 const reactPlugin = react.default || react;
+const tailwindPlugin = tailwindcss.default || tailwindcss;
 
 module.exports = defineConfig({
   plugins: [
+    tailwindPlugin(),
     reactPlugin({
       include: /\.(jsx|js|tsx|ts)$/,
     }),

@@ -1,158 +1,152 @@
-"use client";
-
-import { useState } from "react";
-import { Navigate, Link } from "react-router-dom"; // Import Link
-import { useAuth } from "../../contexts/AuthContext";
+import { useState } from "react"
+import { Navigate, Link } from "react-router-dom"
+import { useAuth } from "../../contexts/AuthContext"
 import {
-  HiLockClosed,
-  HiEnvelope,
-  HiEye,
-  HiEyeSlash,
-  HiArrowRight,
-  HiShieldCheck,
-  HiArrowLeft, // Import Back Icon
-} from "react-icons/hi2";
+  Lock,
+  Mail,
+  Eye,
+  EyeOff,
+  ArrowRight,
+  ShieldCheck,
+  ArrowLeft,
+  Loader2,
+  AlertCircle,
+} from "lucide-react"
 
+/**
+ * AdminLogin Page
+ * Density: .density-compact
+ * Restrained split-screen administrative layout with strict tokens,
+ * no stock imagery, and zero generic marketing copy.
+ */
 const AdminLogin = () => {
-  const { user, login, loginWithGoogle, loading: authLoading } = useAuth();
+  const { user, login, loginWithGoogle, loading: authLoading } = useAuth()
   const [formData, setFormData] = useState({
     email: "",
     password: "",
-  });
-  const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState("");
+  })
+  const [showPassword, setShowPassword] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [message, setMessage] = useState("")
 
-  // Redirect if already logged in as admin
   if (user && user.role === "admin") {
-    return <Navigate to="/admin/dashboard" replace />;
+    return <Navigate to="/admin/dashboard" replace />
   }
 
-  // Redirect if logged in as regular user
   if (user && user.role !== "admin") {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/" replace />
   }
 
   const handleInputChange = (e) => {
     setFormData({
       ...formData,
       [e.target.name]: e.target.value,
-    });
-  };
+    })
+  }
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    setMessage("");
+    e.preventDefault()
+    setLoading(true)
+    setMessage("")
 
-    // Simulate delay for smooth feel
-    await new Promise((r) => setTimeout(r, 800));
-
-    const result = await login(formData.email, formData.password);
+    await new Promise((r) => setTimeout(r, 400))
+    const result = await login(formData.email, formData.password)
 
     if (!result.success) {
-      setMessage(result.message);
+      setMessage(result.message)
     }
-    setLoading(false);
-  };
+    setLoading(false)
+  }
 
   const handleGoogleSignIn = async () => {
-    setLoading(true);
-    setMessage("");
-    const res = await loginWithGoogle();
+    setLoading(true)
+    setMessage("")
+    const res = await loginWithGoogle()
     if (!res.success) {
-      setMessage(res.message);
+      setMessage(res.message)
     }
-    setLoading(false);
-  };
+    setLoading(false)
+  }
 
   if (authLoading) {
     return (
-      <div className="loading-container">
-        <div className="loader"></div>
-        <style jsx>{`
-          .loading-container {
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            background: #0f172a;
-          }
-          .loader {
-            width: 48px;
-            height: 48px;
-            border: 5px solid #fff;
-            border-bottom-color: #3b82f6;
-            border-radius: 50%;
-            animation: rotation 1s linear infinite;
-          }
-          @keyframes rotation {
-            0% {
-              transform: rotate(0deg);
-            }
-            100% {
-              transform: rotate(360deg);
-            }
-          }
-        `}</style>
-      </div>
-    );
-  }
-
-  return (
-    <div className="split-screen-layout">
-      {/* LEFT SIDE: Visual / Brand */}
-      <div className="brand-section">
-        {/* Dark overlay to ensure text readability over the image */}
-        <div className="brand-overlay"></div>
-
-        <div className="brand-content">
-          <div className="logo-container">
-            <div className="logo-icon-bg">
-              <HiShieldCheck className="brand-logo" />
-            </div>
-            <span className="brand-name">DreamFund</span>
-          </div>
-          <h1 className="hero-title">
-            Unlock the <br />
-            <span className="text-highlight">Potential of Tomorrow.</span>
-          </h1>
-          <p className="hero-subtitle">
-            Secure administration panel for managing scholarships, tracking
-            applications, and ensuring student success.
+      <div className="min-h-screen bg-neutral-900 flex flex-col items-center justify-center p-4 density-compact">
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 className="w-7 h-7 text-primary-400 animate-spin" strokeWidth={1.75} />
+          <p className="text-2xs font-medium text-neutral-400 tracking-wider uppercase">
+            Verifying Admin Session
           </p>
         </div>
       </div>
+    )
+  }
 
-      {/* RIGHT SIDE: Form */}
-      <div className="form-section">
-        {/* Back to Home Button */}
-        <Link to="/" className="back-home-btn">
-          <HiArrowLeft className="back-icon" />
-          <span>Back to Home</span>
-        </Link>
-
-        <div className="form-container">
-          <div className="form-header">
-            <div className="mobile-logo">
-              <HiShieldCheck />
+  return (
+    <div className="min-h-screen bg-neutral-50 flex flex-col md:flex-row font-sans density-compact text-neutral-900">
+      
+      {/* LEFT PANEL: Administrative Identity (Structured, Dark Canvas) */}
+      <div className="md:w-5/12 bg-neutral-900 text-white p-8 sm:p-12 flex flex-col justify-between border-r border-neutral-800">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-md bg-primary-500/20 border border-primary-500/30 flex items-center justify-center text-primary-400">
+              <ShieldCheck className="w-4 h-4" strokeWidth={1.75} />
             </div>
-            <h2>Admin Login</h2>
-            <p>Welcome back. Please enter your details.</p>
+            <span className="text-sm font-bold tracking-tight text-white">
+              Dream<span className="text-primary-400">Fund</span>
+            </span>
+            <span className="text-3xs font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-neutral-800 text-neutral-300 border border-neutral-700">
+              Admin Portal
+            </span>
+          </div>
+
+          <div className="mt-16 max-w-sm space-y-4">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white leading-tight">
+              Scholarship Indexing & Eligibility Control
+            </h1>
+            <p className="text-xs text-neutral-400 leading-relaxed">
+              Internal staff gateway for database scraping, eligibility rules verification, student session auditing, and reporting.
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-12 pt-6 border-t border-neutral-800 flex items-center justify-between text-2xs text-neutral-500">
+          <span>DreamFund Operations Console</span>
+          <span className="font-mono">v2.4.0</span>
+        </div>
+      </div>
+
+      {/* RIGHT PANEL: Authentication Form */}
+      <div className="flex-1 flex flex-col justify-between p-6 sm:p-12 bg-neutral-50 relative">
+        <div className="flex justify-start">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-600 hover:text-neutral-900 px-2.5 py-1.5 rounded-md hover:bg-neutral-100 transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.75} />
+            <span>Return to Student Portal</span>
+          </Link>
+        </div>
+
+        <div className="w-full max-w-sm mx-auto my-8">
+          <div className="mb-6">
+            <h2 className="text-xl font-bold text-neutral-900 tracking-tight">Staff Authentication</h2>
+            <p className="mt-1 text-xs text-neutral-500">Enter administrative credentials to proceed.</p>
           </div>
 
           {message && (
-            <div className="error-alert">
-              <span className="error-icon">!</span>
-              {message}
+            <div className="mb-4 p-3 rounded-md bg-danger-50 border border-danger-200 text-danger-700 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 text-danger-600" strokeWidth={1.75} />
+              <span>{message}</span>
             </div>
           )}
 
-          <form onSubmit={handleSubmit}>
-            <div className="input-group">
-              <label htmlFor="email">Email</label>
-              <div className={`input-field ${formData.email ? "active" : ""}`}>
-                <HiEnvelope className="field-icon" />
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-1">
+              <label htmlFor="email" className="block text-2xs font-bold uppercase tracking-wider text-neutral-700">
+                Staff Email
+              </label>
+              <div className="relative flex items-center">
+                <Mail className="w-4 h-4 text-neutral-400 absolute left-3" strokeWidth={1.75} />
                 <input
                   id="email"
                   type="email"
@@ -160,17 +154,18 @@ const AdminLogin = () => {
                   value={formData.email}
                   onChange={handleInputChange}
                   required
-                  placeholder="name@company.com"
+                  placeholder="admin@dreamfund.com"
+                  className="w-full pl-9 pr-3 py-2 rounded-md border border-neutral-300 bg-white text-neutral-900 text-xs focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
                 />
               </div>
             </div>
 
-            <div className="input-group">
-              <label htmlFor="password">Password</label>
-              <div
-                className={`input-field ${formData.password ? "active" : ""}`}
-              >
-                <HiLockClosed className="field-icon" />
+            <div className="space-y-1">
+              <label htmlFor="password" className="block text-2xs font-bold uppercase tracking-wider text-neutral-700">
+                Password
+              </label>
+              <div className="relative flex items-center">
+                <Lock className="w-4 h-4 text-neutral-400 absolute left-3" strokeWidth={1.75} />
                 <input
                   id="password"
                   type={showPassword ? "text" : "password"}
@@ -178,445 +173,75 @@ const AdminLogin = () => {
                   value={formData.password}
                   onChange={handleInputChange}
                   required
-                  placeholder="••••••••"
+                  placeholder="••••••••••••"
+                  className="w-full pl-9 pr-9 py-2 rounded-md border border-neutral-300 bg-white text-neutral-900 text-xs focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
                 />
                 <button
                   type="button"
-                  className="eye-btn"
                   onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-2.5 text-neutral-400 hover:text-neutral-600 cursor-pointer p-1 rounded focus:outline-none focus-visible:ring-1 focus-visible:ring-primary-500"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                 >
-                  {showPassword ? <HiEyeSlash /> : <HiEye />}
+                  {showPassword ? (
+                    <EyeOff className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  ) : (
+                    <Eye className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  )}
                 </button>
               </div>
             </div>
 
-            <button type="submit" className="login-btn" disabled={loading}>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full mt-2 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-md bg-neutral-900 text-white hover:bg-neutral-800 active:bg-neutral-950 text-xs font-semibold shadow-xs transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+            >
               {loading ? (
-                <div className="dots-loader">
-                  <span></span>
-                  <span></span>
-                  <span></span>
-                </div>
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.75} />
+                  <span>Authenticating...</span>
+                </>
               ) : (
                 <>
-                  Sign In <HiArrowRight />
+                  <span>Sign In to Console</span>
+                  <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />
                 </>
               )}
             </button>
 
-            <div style={{ margin: "1.25rem 0", display: "flex", alignItems: "center", textAlign: "center", position: "relative" }}>
-              <div style={{ flex: 1, height: "1px", backgroundColor: "#e2e8f0" }}></div>
-              <span style={{ padding: "0 0.75rem", fontSize: "0.75rem", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 600 }}>OR</span>
-              <div style={{ flex: 1, height: "1px", backgroundColor: "#e2e8f0" }}></div>
+            <div className="relative my-4">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-neutral-200" />
+              </div>
+              <div className="relative flex justify-center text-3xs uppercase">
+                <span className="bg-neutral-50 px-2 text-neutral-400 font-semibold tracking-wider">or</span>
+              </div>
             </div>
 
             <button
               type="button"
               onClick={handleGoogleSignIn}
-              style={{
-                width: "100%",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: "0.75rem",
-                padding: "0.75rem 1rem",
-                border: "1px solid #cbd5e1",
-                borderRadius: "0.5rem",
-                background: "#ffffff",
-                color: "#1e293b",
-                fontWeight: 600,
-                fontSize: "0.875rem",
-                cursor: "pointer",
-                transition: "all 0.2s ease"
-              }}
               disabled={loading}
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-md bg-white border border-neutral-300 text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900 text-xs font-medium shadow-xs transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-1 focus-visible:ring-primary-500"
             >
-              <svg width="18" height="18" viewBox="0 0 24 24">
+              <svg width="14" height="14" viewBox="0 0 24 24" className="shrink-0">
                 <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
                 <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
                 <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
                 <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
               </svg>
-              Sign In with Google
+              <span>Authenticate with Google</span>
             </button>
           </form>
+        </div>
 
-          <div className="footer">
-            <p>© 2025 DreamFund.</p>
-          </div>
+        <div className="text-center text-3xs text-neutral-400">
+          Authorized personnel only. Access is monitored and logged.
         </div>
       </div>
 
-      <style jsx>{`
-        /* --- MAIN LAYOUT --- */
-        .split-screen-layout {
-          display: flex;
-          min-height: 100vh;
-          font-family: "Inter", sans-serif;
-          background: #fff;
-          overflow: hidden;
-        }
-
-        /* --- LEFT SIDE (BRAND & IMAGE) --- */
-        .brand-section {
-          flex: 1.2;
-          position: relative;
-          display: flex;
-          flex-direction: column;
-          justify-content: center;
-          padding: 4rem;
-          color: white;
-          overflow: hidden;
-          background-image: url("https://images.unsplash.com/photo-1497366216548-37526070297c?q=80&w=1920&auto=format&fit=crop");
-          background-size: cover;
-          background-position: center;
-        }
-
-        .brand-overlay {
-          position: absolute;
-          top: 0;
-          left: 0;
-          right: 0;
-          bottom: 0;
-          background: linear-gradient(
-            135deg,
-            rgba(15, 23, 42, 0.9) 0%,
-            rgba(30, 58, 138, 0.85) 100%
-          );
-          z-index: 1;
-        }
-
-        .brand-content {
-          position: relative;
-          z-index: 10;
-          max-width: 550px;
-        }
-
-        .logo-container {
-          display: flex;
-          align-items: center;
-          gap: 16px;
-          margin-bottom: 2.5rem;
-        }
-        .logo-icon-bg {
-          width: 48px;
-          height: 48px;
-          background: rgba(255, 255, 255, 0.1);
-          border: 1px solid rgba(255, 255, 255, 0.2);
-          border-radius: 12px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          backdrop-filter: blur(4px);
-        }
-        .brand-logo {
-          font-size: 1.75rem;
-          color: #60a5fa;
-        }
-        .brand-name {
-          font-size: 1.75rem;
-          font-weight: 700;
-          letter-spacing: -0.01em;
-          color: white;
-        }
-
-        .hero-title {
-          font-size: 3.5rem;
-          line-height: 1.1;
-          font-weight: 800;
-          margin-bottom: 1.5rem;
-          letter-spacing: -0.03em;
-          color: white;
-        }
-        .text-highlight {
-          color: #60a5fa;
-        }
-        .hero-subtitle {
-          font-size: 1.125rem;
-          color: #cbd5e1;
-          line-height: 1.6;
-          margin-bottom: 3.5rem;
-          max-width: 90%;
-        }
-
-        /* --- RIGHT SIDE (FORM) --- */
-        .form-section {
-          flex: 1;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          padding: 2rem;
-          background: #ffffff;
-          position: relative; /* For absolute positioning of Back button */
-        }
-
-        /* Back to Home Button */
-        .back-home-btn {
-          position: absolute;
-          top: 2rem;
-          left: 2rem;
-          display: flex;
-          align-items: center;
-          gap: 0.5rem;
-          color: #64748b;
-          text-decoration: none;
-          font-size: 0.9rem;
-          font-weight: 500;
-          transition: all 0.2s ease;
-          padding: 0.5rem 1rem;
-          border-radius: 8px;
-        }
-        .back-home-btn:hover {
-          color: #0f172a;
-          background-color: #f1f5f9;
-        }
-        .back-icon {
-          font-size: 1.1rem;
-        }
-
-        .form-container {
-          width: 100%;
-          max-width: 400px;
-          animation: slideUp 0.6s ease-out;
-        }
-
-        @keyframes slideUp {
-          from {
-            opacity: 0;
-            transform: translateY(20px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-
-        .form-header {
-          margin-bottom: 2.5rem;
-        }
-        .mobile-logo {
-          display: none;
-          font-size: 2.5rem;
-          color: #2563eb;
-          margin-bottom: 1rem;
-        }
-        .form-header h2 {
-          font-size: 2.25rem;
-          font-weight: 700;
-          color: #0f172a;
-          margin: 0 0 0.5rem;
-          letter-spacing: -0.03em;
-        }
-        .form-header p {
-          color: #64748b;
-          margin: 0;
-          font-size: 1rem;
-        }
-
-        .input-group {
-          margin-bottom: 1.5rem;
-        }
-        .input-group label {
-          display: block;
-          font-size: 0.875rem;
-          font-weight: 600;
-          color: #334155;
-          margin-bottom: 0.5rem;
-        }
-
-        .input-field {
-          position: relative;
-          display: flex;
-          align-items: center;
-          border: 1px solid #e2e8f0;
-          border-radius: 12px;
-          background: #fff;
-          transition: all 0.2s ease;
-        }
-        .input-field:focus-within {
-          border-color: #2563eb;
-          box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
-        }
-        .field-icon {
-          position: absolute;
-          left: 1rem;
-          color: #94a3b8;
-          font-size: 1.25rem;
-          transition: color 0.2s;
-        }
-        .input-field:focus-within .field-icon {
-          color: #2563eb;
-        }
-
-        .input-field input {
-          width: 100%;
-          padding: 1rem 1rem 1rem 3rem;
-          border: none;
-          background: transparent;
-          font-size: 1rem;
-          color: #0f172a;
-          outline: none;
-          border-radius: 12px;
-        }
-
-        .eye-btn {
-          position: absolute;
-          right: 1rem;
-          background: none;
-          border: none;
-          color: #94a3b8;
-          cursor: pointer;
-          padding: 0;
-          display: flex;
-          transition: color 0.2s;
-        }
-        .eye-btn:hover {
-          color: #475569;
-        }
-
-        .form-options {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          margin-bottom: 2rem;
-          font-size: 0.875rem;
-        }
-        .remember-me {
-          display: flex;
-          align-items: center;
-          gap: 0.5rem;
-          color: #475569;
-          cursor: pointer;
-          font-weight: 500;
-        }
-        .remember-me input {
-          width: 16px;
-          height: 16px;
-          accent-color: #2563eb;
-        }
-
-        .login-btn {
-          width: 100%;
-          padding: 1rem;
-          background: #0f172a;
-          color: white;
-          border: none;
-          border-radius: 12px;
-          font-size: 1rem;
-          font-weight: 600;
-          cursor: pointer;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 0.5rem;
-          transition: all 0.2s ease;
-          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-        }
-        .login-btn:hover:not(:disabled) {
-          background: #1e293b;
-          transform: translateY(-1px);
-          box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-        }
-        .login-btn:disabled {
-          opacity: 0.7;
-          cursor: not-allowed;
-        }
-
-        .error-alert {
-          background: #fef2f2;
-          border: 1px solid #fee2e2;
-          color: #b91c1c;
-          padding: 0.75rem 1rem;
-          border-radius: 8px;
-          font-size: 0.875rem;
-          margin-bottom: 1.5rem;
-          display: flex;
-          align-items: center;
-          gap: 0.75rem;
-        }
-        .error-icon {
-          background: #ef4444;
-          color: white;
-          width: 20px;
-          height: 20px;
-          border-radius: 50%;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-weight: bold;
-          font-size: 0.75rem;
-        }
-
-        .footer {
-          margin-top: 3rem;
-          text-align: center;
-          color: #94a3b8;
-          font-size: 0.8rem;
-        }
-
-        .dots-loader span {
-          width: 8px;
-          height: 8px;
-          border-radius: 50%;
-          background-color: white;
-          display: inline-block;
-          margin: 0 3px;
-          animation: bounce 1.4s infinite ease-in-out both;
-        }
-        .dots-loader span:nth-child(1) {
-          animation-delay: -0.32s;
-        }
-        .dots-loader span:nth-child(2) {
-          animation-delay: -0.16s;
-        }
-        @keyframes bounce {
-          0%,
-          80%,
-          100% {
-            transform: scale(0);
-          }
-          40% {
-            transform: scale(1);
-          }
-        }
-
-        /* --- RESPONSIVE --- */
-        @media (max-width: 1024px) {
-          .hero-title {
-            font-size: 2.5rem;
-          }
-        }
-
-        @media (max-width: 768px) {
-          .brand-section {
-            display: none;
-          }
-          .form-section {
-            background: #f8fafc;
-          }
-          .mobile-logo {
-            display: block;
-          }
-          .form-header {
-            text-align: center;
-          }
-          .form-container {
-            background: white;
-            padding: 2rem;
-            border-radius: 20px;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-          }
-          /* Adjust back button for mobile layout */
-          .back-home-btn {
-            top: 1rem;
-            left: 1rem;
-            background-color: white;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
-          }
-        }
-      `}</style>
     </div>
-  );
-};
+  )
+}
 
-export default AdminLogin;
+export default AdminLogin

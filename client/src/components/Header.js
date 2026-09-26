@@ -1,127 +1,78 @@
-"use client"
-
 import React from "react"
 import { Link } from "react-router-dom"
 import { useAuth } from "../contexts/AuthContext"
-import { FaGraduationCap } from "react-icons/fa"
+import { GraduationCap } from "lucide-react"
 
-// Shared Header component
-// Props:
-// - navItems: array of { to, label, type } where type is 'link' or 'button' (default 'link')
-// If navItems is not provided, Header will use auth state to show a sensible default.
+/**
+ * Shared Header Component
+ * Token-driven, context-neutral navigation bar.
+ */
 const Header = ({ navItems }) => {
   const { user, logout } = useAuth()
 
-  // Default items when navItems not provided
   const defaultItems = user
     ? [
-        { type: "action", action: () => logout(), label: "Logout", className: "btn-logout" },
+        { type: "action", action: () => logout(), label: "Log out", className: "logout" },
       ]
     : [
-        { type: "action", action: () => (window.location.href = "/admin/login"), label: "Admin Login" },
-        { to: "/upload", label: "Get Started", isPrimary: true },
+        { type: "action", action: () => (window.location.href = "/admin/login"), label: "Staff Sign In" },
+        { to: "/upload", label: "Find Scholarships", isPrimary: true },
       ]
 
   const items = Array.isArray(navItems) ? navItems : defaultItems
 
-  const headerStyles = {
-    background: "rgba(255,255,255,0.95)",
-    backdropFilter: "blur(6px)",
-    borderBottom: "1px solid #e5e7eb",
-    position: "sticky",
-    top: 0,
-    zIndex: 1000,
-  }
-
-  const containerStyles = {
-    maxWidth: "1280px",
-    margin: "0 auto",
-    padding: "0 1.5rem",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    height: "64px",
-  }
-
-  const logoStyles = {
-    display: "flex",
-    alignItems: "center",
-    gap: "0.5rem",
-    textDecoration: "none",
-    color: "#1f2937",
-    fontWeight: 700,
-    fontSize: "1.25rem",
-  }
-
-  const navStyles = {
-    display: "flex",
-    alignItems: "center",
-    gap: "0.5rem",
-  }
-
-  const linkStyles = {
-    padding: "0.45rem 0.9rem",
-    fontSize: "0.9rem",
-    fontWeight: 500,
-    color: "#6b7280",
-    textDecoration: "none",
-    borderRadius: "6px",
-  }
-
-  const primaryStyles = {
-    padding: "0.45rem 0.9rem",
-    fontSize: "0.9rem",
-    fontWeight: 600,
-    color: "white",
-    background: "#2563eb",
-    borderRadius: "6px",
-    textDecoration: "none",
-  }
-
-  const actionButtonStyles = {
-    background: "none",
-    border: "none",
-    cursor: "pointer",
-    padding: "0.45rem 0.9rem",
-    borderRadius: "6px",
-    fontWeight: 500,
-    color: "#6b7280",
-  }
-
   return (
-    <header style={headerStyles}>
-      <div style={containerStyles}>
-        <Link to="/" style={logoStyles} className="logo">
-          <FaGraduationCap className="w-8 h-8 text-blue-600" />
-          <span style={{ color: "#2563eb", marginLeft: 4 }}>DreamFund</span>
+    <header className="sticky top-0 z-50 bg-neutral-50/90 backdrop-blur-md border-b border-neutral-200">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        <Link 
+          to="/" 
+          className="flex items-center gap-2.5 text-neutral-900 group transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 rounded-md"
+        >
+          <div className="w-9 h-9 rounded-lg bg-primary-50 border border-primary-200 flex items-center justify-center text-primary-600 transition-colors group-hover:bg-primary-100 group-hover:border-primary-300">
+            <GraduationCap className="w-5 h-5" strokeWidth={1.75} />
+          </div>
+          <span className="text-lg font-bold tracking-tight text-neutral-900">
+            Dream<span className="text-primary-600">Fund</span>
+          </span>
         </Link>
 
-        <nav style={navStyles}>
+        <nav className="flex items-center gap-2 sm:gap-3">
           {items.map((item, idx) => {
             if (item.type === "action") {
+              const isLogout = item.className === "logout" || item.className === "btn-logout"
               return (
                 <button
                   key={`nav-${idx}`}
                   onClick={item.action}
-                  className={item.className || "nav-action"}
-                  style={item.className === "btn-logout" ? { ...actionButtonStyles, border: "1px solid #e5e7eb" } : actionButtonStyles}
+                  className={`text-sm font-medium px-3.5 py-2 rounded-md transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 ${
+                    isLogout
+                      ? "text-neutral-600 hover:text-neutral-900 bg-neutral-100 hover:bg-neutral-200 border border-neutral-300"
+                      : "text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100"
+                  }`}
                 >
                   {item.label}
                 </button>
               )
             }
 
-            // link
             if (item.isPrimary) {
               return (
-                <Link key={`nav-${idx}`} to={item.to} style={primaryStyles}>
+                <Link
+                  key={`nav-${idx}`}
+                  to={item.to}
+                  className="inline-flex items-center justify-center text-sm font-semibold px-4 py-2 rounded-md bg-primary-600 text-white hover:bg-primary-700 active:bg-primary-800 transition-all shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
+                >
                   {item.label}
                 </Link>
               )
             }
 
             return (
-              <Link key={`nav-${idx}`} to={item.to} style={linkStyles}>
+              <Link
+                key={`nav-${idx}`}
+                to={item.to}
+                className="text-sm font-medium px-3.5 py-2 rounded-md text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+              >
                 {item.label}
               </Link>
             )

@@ -1,569 +1,258 @@
-"use client";
 
-import React from "react";
-import { Link } from "react-router-dom";
-import Header from "../components/Header";
-
+import React from "react"
+import { Link } from "react-router-dom"
+import Header from "../components/Header"
 import {
-  HiOutlineBolt,
-  HiOutlineCloudArrowUp,
-  HiOutlineCpuChip,
-  HiOutlineCheckBadge,
-  HiArrowRight,
-} from "react-icons/hi2";
-import { FaGraduationCap } from "react-icons/fa";
-import { HiOutlineClock } from "react-icons/hi2";
+  FileText,
+  Sparkles,
+  ExternalLink,
+  ArrowRight,
+  ShieldCheck,
+  GraduationCap,
+  SlidersHorizontal,
+  SearchCheck,
+} from "lucide-react"
 
+/**
+ * Student-facing Landing Page
+ * Density: .density-comfortable
+ * Structural design: Disciplined editorial layout inspired by Notion/Linear,
+ * warm human microcopy, zero AI slop, zero generic 3-card template.
+ */
 const LandingPage = () => {
   return (
-    <div className="page-wrapper">
+    <div className="min-h-screen bg-neutral-50 flex flex-col font-sans density-comfortable text-neutral-900">
       <Header />
 
-      {/* --- HERO SECTION --- */}
-      <section className="hero">
-        <div className="hero-background"></div>
-        <div className="hero-overlay"></div>
+      <main className="flex-1">
+        {/* --- HERO SECTION (Asymmetric, Clean Editorial Rhythms) --- */}
+        <section className="pt-12 pb-16 sm:pt-16 sm:pb-24 border-b border-neutral-200 bg-neutral-50">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
+              
+              {/* Left Column: Clear Value Proposition */}
+              <div className="lg:col-span-7 flex flex-col items-start">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-50 border border-primary-200 text-primary-700 text-xs font-semibold mb-6">
+                  <span className="w-2 h-2 rounded-full bg-primary-500 animate-pulse" />
+                  <span>Verified Malaysian & Regional Grants (2026/2027)</span>
+                </div>
 
-        <div className="hero-content">
-          <div className="trust-badge">
-            <span className="badge-dot"></span>
-            <span className="badge-text">
-              Trusted by All My Friends
-            </span>
+                <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-neutral-900 tracking-tight leading-[1.15] text-balance">
+                  Stop parsing 40-page PDF criteria by hand.
+                </h1>
+
+                <p className="mt-5 text-base sm:text-lg text-neutral-600 leading-relaxed max-w-2xl font-normal">
+                  Upload your academic transcript once. We extract your CGPA, course, and semester credits to show exactly which scholarships you qualify for right now.
+                </p>
+
+                <div className="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
+                  <Link
+                    to="/upload"
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg bg-primary-600 text-white font-semibold text-base shadow-sm hover:bg-primary-700 active:bg-primary-800 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
+                  >
+                    <span>Check Scholarship Eligibility</span>
+                    <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+                  </Link>
+
+                  <a
+                    href="#methodology"
+                    className="inline-flex items-center justify-center px-5 py-3.5 rounded-lg bg-neutral-100 text-neutral-700 hover:text-neutral-900 hover:bg-neutral-200 border border-neutral-300 font-medium text-base transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                  >
+                    See How Matching Works
+                  </a>
+                </div>
+
+                <div className="mt-8 pt-6 border-t border-neutral-200/80 w-full flex flex-wrap items-center gap-y-2 gap-x-6 text-xs text-neutral-500 font-medium">
+                  <div className="flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4 text-success-600" strokeWidth={1.5} />
+                    <span>Zero login required for guest checks</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <SlidersHorizontal className="w-4 h-4 text-primary-600" strokeWidth={1.5} />
+                    <span>Exact CGPA & Field-of-Study Filter</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right Column: Structured Live Match Preview Surface */}
+              <div className="lg:col-span-5">
+                <div className="bg-white rounded-xl border border-neutral-200 shadow-md p-5 sm:p-6 space-y-4">
+                  <div className="flex items-center justify-between pb-3.5 border-b border-neutral-200">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-8 h-8 rounded-lg bg-primary-50 border border-primary-200 text-primary-600 flex items-center justify-center">
+                        <SearchCheck className="w-4 h-4" strokeWidth={1.5} />
+                      </div>
+                      <div>
+                        <p className="text-xs font-bold text-neutral-900 leading-tight">Eligibility Engine</p>
+                        <p className="text-2xs text-neutral-500">Live Malaysian database sample</p>
+                      </div>
+                    </div>
+                    <span className="text-2xs font-semibold px-2 py-0.5 rounded-full bg-success-50 border border-success-200 text-success-700">
+                      Active Cycle
+                    </span>
+                  </div>
+
+                  {/* Sample Opportunity 1 */}
+                  <div className="p-3.5 rounded-lg bg-neutral-50 border border-neutral-200/80 hover:border-primary-300 transition-colors">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <span className="text-2xs font-bold uppercase tracking-wider text-primary-700">Yayasan Sime Darby</span>
+                        <h4 className="text-sm font-semibold text-neutral-900 mt-0.5">Undergraduate Excellence Scholarship</h4>
+                      </div>
+                      <span className="text-xs font-bold text-neutral-900 bg-neutral-200/60 px-2 py-0.5 rounded text-nowrap">
+                        Full Tuition + Allowance
+                      </span>
+                    </div>
+                    <div className="mt-2.5 flex flex-wrap gap-1.5 text-2xs font-medium">
+                      <span className="px-2 py-0.5 rounded bg-primary-50 text-primary-700 border border-primary-100">Min CGPA 3.30</span>
+                      <span className="px-2 py-0.5 rounded bg-neutral-200 text-neutral-700">Engineering / Tech / Business</span>
+                    </div>
+                  </div>
+
+                  {/* Sample Opportunity 2 */}
+                  <div className="p-3.5 rounded-lg bg-neutral-50 border border-neutral-200/80 hover:border-primary-300 transition-colors">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <span className="text-2xs font-bold uppercase tracking-wider text-primary-700">Bank Negara Malaysia</span>
+                        <h4 className="text-sm font-semibold text-neutral-900 mt-0.5">Kijang Undergraduate Scholarship</h4>
+                      </div>
+                      <span className="text-xs font-bold text-neutral-900 bg-neutral-200/60 px-2 py-0.5 rounded text-nowrap">
+                        Full Sponsorship
+                      </span>
+                    </div>
+                    <div className="mt-2.5 flex flex-wrap gap-1.5 text-2xs font-medium">
+                      <span className="px-2 py-0.5 rounded bg-primary-50 text-primary-700 border border-primary-100">Min CGPA 3.50</span>
+                      <span className="px-2 py-0.5 rounded bg-neutral-200 text-neutral-700">Economics / Data / CS</span>
+                    </div>
+                  </div>
+
+                  {/* Match Prompt */}
+                  <div className="pt-2 text-center">
+                    <p className="text-xs text-neutral-500">
+                      Over 50+ institutional grants indexed and verified weekly.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+            </div>
           </div>
+        </section>
 
-          <h1 className="hero-title">
-            Find Your Perfect <br />
-            <span className="text-gradient">Scholarship Match.</span>
-          </h1>
+        {/* --- METHODOLOGY / HOW IT WORKS (Structured Linear Flow, Not 3-box Grid) --- */}
+        <section id="methodology" className="py-16 sm:py-24 bg-white border-b border-neutral-200">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="max-w-2xl mb-12">
+              <span className="text-xs font-bold uppercase tracking-wider text-primary-700">Methodology</span>
+              <h2 className="mt-2 text-2xl sm:text-3xl font-bold text-neutral-900 tracking-tight">
+                How transcript matching works behind the scenes
+              </h2>
+              <p className="mt-3 text-base text-neutral-600">
+                Traditional scholarship portals force you to browse hundreds of descriptions with vague eligibility requirements. DreamFund evaluates your actual academic record against parsed qualification rules.
+              </p>
+            </div>
 
-          {/* This is the text that was black. It is now forced white. */}
-          <p className="hero-description">
-            Stop searching endlessly. Our AI-driven platform connects your
-            academic profile with funding opportunities that actually fit your
-            future.
-          </p>
+            {/* Linear Step-by-Step Flow */}
+            <div className="border border-neutral-200 rounded-xl overflow-hidden divide-y divide-neutral-200 bg-neutral-50">
+              
+              <div className="p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 bg-white">
+                <div className="flex items-start gap-4">
+                  <div className="w-10 h-10 rounded-lg bg-primary-50 border border-primary-200 text-primary-700 font-bold text-sm flex items-center justify-center shrink-0">
+                    01
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-neutral-900">Upload your PDF Transcript</h3>
+                    <p className="mt-1 text-sm text-neutral-600 leading-relaxed max-w-xl">
+                      Upload your official university academic summary or results slip. The file is processed strictly in memory to extract CGPA, academic level, faculty, and completed credit hours.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 text-xs font-semibold text-neutral-700 bg-neutral-100 px-3 py-1.5 rounded-md border border-neutral-200 shrink-0">
+                  <FileText className="w-4 h-4 text-primary-600" strokeWidth={1.5} />
+                  <span>PDF, PNG, JPG Supported</span>
+                </div>
+              </div>
 
-          <div className="hero-buttons">
-            <Link to="/upload" className="btn btn-primary">
-              Start Your Search <HiArrowRight />
-            </Link>
+              <div className="p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 bg-white">
+                <div className="flex items-start gap-4">
+                  <div className="w-10 h-10 rounded-lg bg-primary-50 border border-primary-200 text-primary-700 font-bold text-sm flex items-center justify-center shrink-0">
+                    02
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-neutral-900">Automated Criteria Comparison</h3>
+                    <p className="mt-1 text-sm text-neutral-600 leading-relaxed max-w-xl">
+                      Each scholarship in our system has strict programmatic criteria: minimum CGPA thresholds, field restrictions, study levels (Diploma / Degree / Master), and citizenship constraints.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 text-xs font-semibold text-neutral-700 bg-neutral-100 px-3 py-1.5 rounded-md border border-neutral-200 shrink-0">
+                  <Sparkles className="w-4 h-4 text-primary-600" strokeWidth={1.5} />
+                  <span>Deterministic Rule Engine</span>
+                </div>
+              </div>
 
-            <a href="#how-it-works" className="btn btn-secondary">
-              How it Works
-            </a>
+              <div className="p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 bg-white">
+                <div className="flex items-start gap-4">
+                  <div className="w-10 h-10 rounded-lg bg-primary-50 border border-primary-200 text-primary-700 font-bold text-sm flex items-center justify-center shrink-0">
+                    03
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-neutral-900">Direct Application Links</h3>
+                    <p className="mt-1 text-sm text-neutral-600 leading-relaxed max-w-xl">
+                      You receive a filtered list split into exact matches and alternative opportunities, with direct links to the official sponsor portal and clear application deadlines.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 text-xs font-semibold text-neutral-700 bg-neutral-100 px-3 py-1.5 rounded-md border border-neutral-200 shrink-0">
+                  <ExternalLink className="w-4 h-4 text-primary-600" strokeWidth={1.5} />
+                  <span>Direct Sponsor Portals</span>
+                </div>
+              </div>
+
+            </div>
           </div>
-        </div>
+        </section>
 
-        {/* Floating Elements */}
-        <div className="floating-card card-left">
-          <div className="card-icon purple">
-            <HiOutlineClock />
-          </div>
-          <div className="card-text">
-            <strong>2 Mins</strong>
-            <span>Setup</span>
-          </div>
-        </div>
-
-        <div className="floating-card card-right">
-          <div className="card-icon green">
-            <HiOutlineBolt />
-          </div>
-          <div className="card-text">
-            <strong>Fast</strong>
-            <span>Approval</span>
-          </div>
-        </div>
-      </section>
-
-      {/* --- HOW IT WORKS SECTION --- */}
-      <section id="how-it-works" className="how-it-works">
-        <div className="container">
-          <div className="section-header">
-            <span className="section-subtitle">Simple Process</span>
-            <h2>How DreamFund Works</h2>
-            <p>
-              We've stripped away the complexity of financial aid. Follow these
-              three simple steps to secure your funding.
+        {/* --- ACTION CALLOUT (Quiet, Non-SaaS Banner) --- */}
+        <section className="py-14 sm:py-16 bg-neutral-50">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center">
+            <h3 className="text-xl sm:text-2xl font-bold text-neutral-900 tracking-tight">
+              Ready to find scholarships matching your current grades?
+            </h3>
+            <p className="mt-2 text-sm sm:text-base text-neutral-600 max-w-lg mx-auto">
+              No account creation or card required. Test your eligibility in under two minutes.
             </p>
-          </div>
-
-          <div className="steps-grid">
-            {/* STEP 1 */}
-            <div className="step-card">
-              <div className="step-badge">Step 01</div>
-              <div className="icon-wrapper blue-glow">
-                <HiOutlineCloudArrowUp className="step-icon" />
-              </div>
-              <h3>Upload Transcript</h3>
-              <p>
-                Upload your transcript PDF. We instantly check your eligibility
-                for hundreds of grants.
-              </p>
-            </div>
-
-            {/* STEP 2 */}
-            <div className="step-card">
-              <div className="step-badge">Step 02</div>
-              <div className="icon-wrapper purple-glow">
-                <HiOutlineCpuChip className="step-icon" />
-              </div>
-              <h3>AI Smart Matching</h3>
-              <p>
-                We analyze your CGPA and courses to find the best scholarship
-                matches specifically for you.
-              </p>
-            </div>
-
-            {/* STEP 3 */}
-            <div className="step-card">
-              <div className="step-badge">Step 03</div>
-              <div className="icon-wrapper green-glow">
-                <HiOutlineCheckBadge className="step-icon" />
-              </div>
-              <h3>Apply & Secure</h3>
-              <p>
-                Browse trusted scholarships and apply directly through our
-                platform with confidence.
-              </p>
+            <div className="mt-6 flex justify-center">
+              <Link
+                to="/upload"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-primary-600 text-white font-semibold text-sm shadow-xs hover:bg-primary-700 active:bg-primary-800 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
+              >
+                <span>Upload Transcript Now</span>
+                <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+              </Link>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </main>
 
       {/* --- FOOTER --- */}
-      <footer className="footer">
-        <div className="container">
-          <div className="footer-top">
-            <div className="footer-brand">
-              <div className="footer-logo">
-                <FaGraduationCap />
-                <span>DreamFund</span>
-              </div>
-              <p>Building the bridge between talent and opportunity.</p>
+      <footer className="border-t border-neutral-200 bg-white py-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-2 text-neutral-900">
+            <div className="w-6 h-6 rounded-md bg-primary-50 border border-primary-200 flex items-center justify-center text-primary-600">
+              <GraduationCap className="w-3.5 h-3.5" strokeWidth={1.5} />
             </div>
+            <span className="text-sm font-bold tracking-tight">
+              Dream<span className="text-primary-600">Fund</span>
+            </span>
           </div>
-          <div className="footer-bottom">
-            <p>&copy; 2025 DreamFund Inc. All rights reserved.</p>
-          </div>
+          <p className="text-xs text-neutral-500">
+            &copy; {new Date().getFullYear()} DreamFund. Academic matching platform for students.
+          </p>
         </div>
       </footer>
-
-      <style jsx>{`
-        /* --- GLOBAL & SMOOTH SCROLL --- */
-        html {
-          scroll-behavior: smooth;
-        }
-
-        .page-wrapper {
-          min-height: 100vh;
-          background: #ffffff;
-          font-family: "Inter", system-ui, -apple-system, sans-serif;
-          overflow-x: hidden;
-        }
-
-        .container {
-          max-width: 1200px;
-          margin: 0 auto;
-          padding: 0 1.5rem;
-        }
-
-        /* --- HERO SECTION --- */
-        .hero {
-          position: relative;
-          min-height: 85vh;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          text-align: center;
-          padding: 6rem 1.5rem;
-          color: white;
-          overflow: hidden;
-        }
-
-        .hero-background {
-          position: absolute;
-          inset: 0;
-          background-image: url("/images/bagus-scholarship.webp");
-          background-size: cover;
-          background-position: center;
-          z-index: 0;
-          animation: scaleSlow 20s infinite alternate;
-        }
-
-        @keyframes scaleSlow {
-          from {
-            transform: scale(1);
-          }
-          to {
-            transform: scale(1.05);
-          }
-        }
-
-        .hero-overlay {
-          position: absolute;
-          inset: 0;
-          background: linear-gradient(
-            to bottom,
-            rgba(15, 23, 42, 0.75) 0%,
-            rgba(15, 23, 42, 0.85) 60%,
-            #0f172a 100%
-          );
-          z-index: 1;
-        }
-
-        .hero-content {
-          position: relative;
-          z-index: 10;
-          max-width: 800px;
-          animation: fadeInUp 0.8s ease-out;
-        }
-
-        @keyframes fadeInUp {
-          from {
-            opacity: 0;
-            transform: translateY(20px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-
-        /* Floating Cards */
-        .floating-card {
-          position: absolute;
-          background: rgba(255, 255, 255, 0.95);
-          backdrop-filter: blur(10px);
-          padding: 12px 24px;
-          border-radius: 16px;
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
-          animation: float 6s ease-in-out infinite;
-          z-index: 5;
-          display: none;
-        }
-
-        @media (min-width: 1024px) {
-          .floating-card {
-            display: flex;
-          }
-        }
-
-        .card-left {
-          top: 35%;
-          left: 10%;
-          animation-delay: 0s;
-        }
-        .card-right {
-          bottom: 25%;
-          right: 10%;
-          animation-delay: 2s;
-        }
-
-        @keyframes float {
-          0%,
-          100% {
-            transform: translateY(0);
-          }
-          50% {
-            transform: translateY(-20px);
-          }
-        }
-
-        .card-icon {
-          width: 44px;
-          height: 44px;
-          border-radius: 12px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 1.3rem;
-        }
-        .card-icon.purple {
-          background: #f3e8ff;
-          color: #9333ea;
-        }
-        .card-icon.green {
-          background: #f0fdf4;
-          color: #16a34a;
-        }
-
-        .card-text {
-          text-align: left;
-        }
-        .card-text strong {
-          display: block;
-          color: #0f172a;
-          font-size: 1.2rem;
-          line-height: 1;
-        }
-        .card-text span {
-          color: #64748b;
-          font-size: 0.85rem;
-        }
-
-        /* Trust Badge */
-        .trust-badge {
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          padding: 6px 16px;
-          background: rgba(255, 255, 255, 0.1);
-          backdrop-filter: blur(10px);
-          border: 1px solid rgba(255, 255, 255, 0.2);
-          border-radius: 99px;
-          font-size: 0.85rem;
-          font-weight: 500;
-          color: #e2e8f0;
-          margin-bottom: 2rem;
-          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-        }
-        .badge-dot {
-          width: 6px;
-          height: 6px;
-          background: #22c55e;
-          border-radius: 50%;
-          box-shadow: 0 0 8px #22c55e;
-        }
-
-        /* Titles & Buttons */
-        .hero-title {
-          font-size: 4rem;
-          font-weight: 800;
-          line-height: 1.1;
-          margin-bottom: 1.5rem;
-          letter-spacing: -0.02em;
-        }
-        .text-gradient {
-          background: linear-gradient(135deg, #60a5fa 0%, #2563eb 100%);
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
-        }
-
-        /* --- FIXED DESCRIPTION COLOR --- */
-        .hero-description {
-          font-size: 1.25rem;
-          line-height: 1.6;
-
-          /* IMPORTANT: Forces white color and overrides any global styles */
-          color: #ffffff !important;
-
-          max-width: 600px;
-          margin: 0 auto 3rem;
-          font-weight: 500; /* Made slightly thicker for better visibility */
-
-          /* Adds a shadow behind text to ensure readability on any background */
-          text-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
-        }
-
-        .hero-buttons {
-          display: flex;
-          gap: 1rem;
-          justify-content: center;
-          flex-wrap: wrap;
-        }
-        .btn {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.5rem;
-          padding: 1rem 2rem;
-          border-radius: 12px;
-          font-weight: 600;
-          font-size: 1rem;
-          text-decoration: none;
-          transition: all 0.2s ease;
-          cursor: pointer;
-        }
-        .btn-primary {
-          background: #2563eb;
-          color: white;
-          box-shadow: 0 10px 20px -5px rgba(37, 99, 235, 0.4);
-        }
-        .btn-primary:hover {
-          background: #1d4ed8;
-          transform: translateY(-2px);
-          box-shadow: 0 15px 25px -5px rgba(37, 99, 235, 0.5);
-        }
-        .btn-secondary {
-          background: rgba(255, 255, 255, 0.1);
-          color: white;
-          border: 1px solid rgba(255, 255, 255, 0.2);
-          backdrop-filter: blur(5px);
-        }
-        .btn-secondary:hover {
-          background: rgba(255, 255, 255, 0.2);
-          transform: translateY(-2px);
-        }
-
-        /* --- HOW IT WORKS SECTION --- */
-        .how-it-works {
-          padding: 4rem 0;
-          background: #ffffff;
-        }
-
-        .section-header {
-          text-align: center;
-          max-width: 700px;
-          margin: 0 auto 5rem;
-        }
-
-        .section-subtitle {
-          color: #2563eb;
-          font-weight: 700;
-          text-transform: uppercase;
-          font-size: 0.85rem;
-          letter-spacing: 0.05em;
-          display: block;
-          margin-bottom: 1rem;
-        }
-
-        .section-header h2 {
-          font-size: 2.5rem;
-          font-weight: 800;
-          color: #0f172a;
-          margin-bottom: 1.5rem;
-          letter-spacing: -0.02em;
-        }
-
-        .section-header p {
-          color: #64748b;
-          font-size: 1.125rem;
-          line-height: 1.6;
-        }
-
-        .steps-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-          gap: 2rem;
-        }
-
-        .step-card {
-          background: #fff;
-          padding: 3rem 2rem;
-          border-radius: 24px;
-          border: 1px solid #f1f5f9;
-          transition: all 0.3s ease;
-          position: relative;
-          overflow: hidden;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          text-align: center;
-        }
-
-        .step-card:hover {
-          transform: translateY(-8px);
-          box-shadow: 0 20px 40px -5px rgba(0, 0, 0, 0.05);
-          border-color: #e2e8f0;
-        }
-
-        /* Step Badge */
-        .step-badge {
-          background: #f1f5f9;
-          color: #64748b;
-          font-size: 0.75rem;
-          font-weight: 700;
-          text-transform: uppercase;
-          padding: 6px 12px;
-          border-radius: 99px;
-          margin-bottom: 1.5rem;
-          letter-spacing: 0.05em;
-        }
-
-        .icon-wrapper {
-          width: 72px;
-          height: 72px;
-          border-radius: 20px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 2rem;
-          margin-bottom: 1.5rem;
-        }
-        .blue-glow {
-          background: #eff6ff;
-          color: #2563eb;
-        }
-        .purple-glow {
-          background: #f3e8ff;
-          color: #9333ea;
-        }
-        .green-glow {
-          background: #f0fdf4;
-          color: #16a34a;
-        }
-
-        .step-card h3 {
-          font-size: 1.25rem;
-          font-weight: 700;
-          color: #0f172a;
-          margin-bottom: 1rem;
-        }
-
-        .step-card p {
-          color: #64748b;
-          line-height: 1.6;
-        }
-
-        /* --- FOOTER --- */
-        .footer {
-          background: #f8fafc;
-          padding: 5rem 0 2rem;
-          border-top: 1px solid #e2e8f0;
-        }
-        .footer-top {
-          display: flex;
-          justify-content: center;
-          flex-wrap: wrap;
-          gap: 3rem;
-          margin-bottom: 4rem;
-        }
-        .footer-brand {
-          max-width: 300px;
-          text-align: center;
-        }
-        .footer-logo {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 8px;
-          font-size: 1.5rem;
-          font-weight: 800;
-          color: #0f172a;
-          margin-bottom: 1rem;
-        }
-        .footer-logo svg {
-          color: #2563eb;
-        }
-        .footer-brand p {
-          color: #64748b;
-          font-size: 0.95rem;
-          line-height: 1.6;
-        }
-        .footer-bottom {
-          text-align: center;
-          padding-top: 2rem;
-          border-top: 1px solid #e2e8f0;
-          color: #94a3b8;
-          font-size: 0.875rem;
-        }
-
-        /* --- RESPONSIVE --- */
-        @media (max-width: 768px) {
-          .hero-title {
-            font-size: 2.5rem;
-          }
-          .hero-description {
-            font-size: 1rem;
-          }
-        }
-      `}</style>
     </div>
-  );
-};
+  )
+}
 
-export default LandingPage;
+export default LandingPage

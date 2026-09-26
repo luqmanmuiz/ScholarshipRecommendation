@@ -1,15 +1,18 @@
-"use client";
-
-import { useState, useEffect } from "react";
-import { useAuth } from "../../contexts/AuthContext";
-import { useScholarships } from "../../contexts/ScholarshipContext";
-import axios from "axios";
-import AdminLayout from "../../components/AdminLayout";
+import { useState, useEffect } from "react"
+import { useScholarships } from "../../contexts/ScholarshipContext"
+import axios from "axios"
+import AdminLayout from "../../components/AdminLayout"
 import {
-  HiOutlineInformationCircle,
-  HiOutlineChartBarSquare,
-  HiOutlineDocumentArrowDown,
-} from "react-icons/hi2";
+  GraduationCap,
+  Users,
+  Activity,
+  CheckCircle2,
+  PieChart as PieChartIcon,
+  TrendingUp,
+  FileSpreadsheet,
+  Loader2,
+  Layers,
+} from "lucide-react"
 import {
   LineChart,
   Line,
@@ -22,102 +25,84 @@ import {
   PieChart,
   Pie,
   Cell,
-} from "recharts";
-import {
-  HiOutlineAcademicCap,
-  HiOutlineClipboardList,
-  HiOutlineCheckCircle,
-  HiOutlineUsers,
-} from "react-icons/hi";
+} from "recharts"
 
+/**
+ * ReportsPage (Admin Analytics & Audit)
+ * Density: .density-compact
+ * Replaces inline style blocks with Tailwind token utilities and Recharts visualization.
+ */
 const ReportsPage = () => {
-  const { user, logout } = useAuth();
-  const { scholarships, fetchScholarships } = useScholarships();
-  const [allTimeScholarshipsCount, setAllTimeScholarshipsCount] =
-    useState(null);
-  const [stats, setStats] = useState({});
-  const [guestStats, setGuestStats] = useState(null);
-  const [userAnalytics, setUserAnalytics] = useState({});
-  const [scholarshipStatus, setScholarshipStatus] = useState([]);
-  const [scholarshipApplications, setScholarshipApplications] = useState([]);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState("overview");
+  const { scholarships, fetchScholarships } = useScholarships()
+  const [allTimeScholarshipsCount, setAllTimeScholarshipsCount] = useState(null)
+  const [stats, setStats] = useState({})
+  const [guestStats, setGuestStats] = useState(null)
+  const [scholarshipStatus, setScholarshipStatus] = useState([])
+  const [scholarshipApplications, setScholarshipApplications] = useState([])
+  const [currentPage, setCurrentPage] = useState(1)
+  const [loading, setLoading] = useState(true)
+  const [activeTab, setActiveTab] = useState("overview")
 
-  const itemsPerPage = 10;
+  const itemsPerPage = 10
 
-  // Helper function to parse deadline
   const tryParseDeadline = (value) => {
-    if (!value) return null;
+    if (!value) return null
+    let d = null
+    if (typeof value === "string") d = new Date(value)
+    else if (value instanceof Date) d = value
+    return d && !Number.isNaN(d.getTime()) ? d : null
+  }
 
-    let d = null;
-    if (typeof value === "string") {
-      d = new Date(value);
-    } else if (value instanceof Date) {
-      d = value;
-    }
-
-    return d && !isNaN(d.getTime()) ? d : null;
-  };
-
-  // Compute display status for scholarship
   const computeDisplayStatus = (scholarship) => {
-    // First, check deadline expiration
-    const deadlineValue = scholarship.deadline || scholarship.extractedDeadline;
-    const deadlineDate = tryParseDeadline(deadlineValue);
+    const deadlineValue = scholarship.deadline || scholarship.extractedDeadline
+    const deadlineDate = tryParseDeadline(deadlineValue)
 
     if (deadlineDate) {
-      const now = new Date();
+      const now = new Date()
       const todayMidnightUtc = new Date(
         Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
-      );
+      )
       const dl = new Date(
         Date.UTC(
           deadlineDate.getUTCFullYear(),
           deadlineDate.getUTCMonth(),
           deadlineDate.getUTCDate()
         )
-      );
-      // If deadline has passed, it's inactive regardless of study level
-      if (dl.getTime() < todayMidnightUtc.getTime()) return "inactive";
+      )
+      if (dl.getTime() < todayMidnightUtc.getTime()) return "inactive"
     }
 
-    // Deadline is valid or doesn't exist, now check study levels
-    const studyLevels = scholarship.studyLevels || [];
-    const studyLevel = scholarship.studyLevel;
+    const studyLevels = scholarship.studyLevels || []
+    const studyLevel = scholarship.studyLevel
     const hasValidStudyLevel =
       studyLevels.includes("degree") ||
       studyLevels.includes("diploma") ||
       studyLevel === "degree" ||
-      studyLevel === "diploma";
+      studyLevel === "diploma"
 
-    // If missing study level but not expired, categorize as missing-study-level
     if (!hasValidStudyLevel) {
-      return "missing-study-level";
+      return "missing-study-level"
     }
 
-    // Has valid study level and not expired = active
-    return "active";
-  };
+    return "active"
+  }
 
-  // Get status colors for chart
-  const getStatusColors = (status) => {
+  const getStatusColor = (status) => {
     const colors = {
-      active: "#2563eb",
-      inactive: "#6b7280",
-      "missing-study-level": "#f59e0b",
-      expired: "#ef4444",
-    };
-    return colors[status] || "#2563eb";
-  };
+      active: "#2F6FED", // Primary 500
+      inactive: "#94A3B8", // Neutral 400
+      "missing-study-level": "#F59E0B", // Warning 500
+      expired: "#F43F5E", // Danger 500
+    }
+    return colors[status] || "#2F6FED"
+  }
 
   useEffect(() => {
     const fetchReports = async () => {
       try {
-        const [statsResponse, analyticsResponse, allScholarshipsResponse] =
+        const [statsResponse, allScholarshipsResponse, applicationsResponse] =
           await Promise.all([
             axios.get("/api/reports/stats"),
-            axios.get("/api/reports/users"),
             axios.get("/api/scholarships", {
               params: {
                 status: "All",
@@ -125,1000 +110,436 @@ const ReportsPage = () => {
                 latestSessionOnly: false,
               },
             }),
-          ]);
+            axios.get("/api/reports/scholarship-applications"),
+          ])
 
-        setStats(statsResponse.data.stats);
-        setGuestStats(statsResponse.data.guestStats);
-        setUserAnalytics(analyticsResponse.data);
+        if (statsResponse.data?.stats) {
+          setStats(statsResponse.data.stats)
+        }
+        if (statsResponse.data?.guestStats) {
+          setGuestStats(statsResponse.data.guestStats)
+        }
+        if (applicationsResponse.data?.success) {
+          setScholarshipApplications(applicationsResponse.data.analytics || [])
+        }
+
         setAllTimeScholarshipsCount(
-          typeof allScholarshipsResponse.data.total === "number"
+          typeof allScholarshipsResponse.data?.total === "number"
             ? allScholarshipsResponse.data.total
-            : Array.isArray(allScholarshipsResponse.data.scholarships)
+            : Array.isArray(allScholarshipsResponse.data?.scholarships)
             ? allScholarshipsResponse.data.scholarships.length
             : 0
-        );
-        await fetchScholarships();
+        )
+
+        await fetchScholarships()
       } catch (error) {
-        console.error("Failed to fetch reports:", error);
+        console.error("Failed to fetch reports:", error)
       } finally {
-        setLoading(false);
+        setLoading(false)
       }
-    };
+    }
 
-    fetchReports();
-  }, [fetchScholarships]);
+    fetchReports()
+  }, [fetchScholarships])
 
-  // Process scholarships for status distribution
   useEffect(() => {
-    if (!scholarships) return;
+    if (!scholarships) return
 
     const counts = {
       all: scholarships.length,
       active: 0,
       inactive: 0,
       missingStudyLevel: 0,
-    };
+    }
 
     scholarships.forEach((scholarship) => {
-      const status = computeDisplayStatus(scholarship);
+      const status = computeDisplayStatus(scholarship)
 
       if (status === "active") {
-        counts.active++;
+        counts.active++
       } else if (status === "expired" || status === "inactive") {
-        counts.inactive++;
+        counts.inactive++
       } else if (status === "missing-study-level") {
-        counts.missingStudyLevel++;
+        counts.missingStudyLevel++
       }
-    });
+    })
 
     const statusData = [
       { name: "Active", value: counts.active, status: "active" },
-      { name: "Inactive", value: counts.inactive, status: "inactive" },
+      { name: "Inactive / Expired", value: counts.inactive, status: "inactive" },
       {
         name: "Missing Study Level",
         value: counts.missingStudyLevel,
         status: "missing-study-level",
       },
-    ];
+    ]
 
-    if (scholarships.length > 0) {
-      setScholarshipStatus(statusData);
-    } else {
-      setScholarshipStatus([]);
-    }
-  }, [scholarships]);
+    setScholarshipStatus(scholarships.length > 0 ? statusData : [])
+  }, [scholarships])
 
-  useEffect(() => {
-    const fetchReports = async () => {
-      try {
-        const [statsResponse, analyticsResponse, applicationsResponse] =
-          await Promise.all([
-            axios.get("/api/reports/stats"),
-            axios.get("/api/reports/users"),
-            axios.get("/api/reports/scholarship-applications"),
-          ]);
-
-        setStats(statsResponse.data.stats);
-        setGuestStats(statsResponse.data.guestStats);
-        setUserAnalytics(analyticsResponse.data);
-
-        if (applicationsResponse.data.success) {
-          setScholarshipApplications(applicationsResponse.data.analytics);
-        }
-      } catch (error) {
-        console.error("Failed to fetch reports:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchReports();
-  }, []);
-
-  // Prepare chart data from dailyHistory
   const prepareChartData = () => {
-    if (!guestStats) {
-      return [];
-    }
+    if (!guestStats) return []
 
-    let data = [];
+    let data = []
 
-    // Add historical data if available
     if (guestStats.dailyHistory && guestStats.dailyHistory.length > 0) {
-      // Get last 30 entries or all if less than 30
-      const history = guestStats.dailyHistory.slice(-30);
-
+      const history = guestStats.dailyHistory.slice(-30)
       data = history.map((entry) => {
-        // Format date from "Mon Dec 16 2024" to "Dec 16"
-        const dateObj = new Date(entry.date);
-        const month = dateObj.toLocaleDateString("en-US", { month: "short" });
-        const day = dateObj.getDate();
-
+        const dateObj = new Date(entry.date)
+        const month = dateObj.toLocaleDateString("en-US", { month: "short" })
+        const day = dateObj.getDate()
         return {
           date: `${month} ${day}`,
           created: entry.created || 0,
-        };
-      });
+        }
+      })
     }
 
-    // Always add today's data
-    const today = new Date();
-    const month = today.toLocaleDateString("en-US", { month: "short" });
-    const day = today.getDate();
+    const today = new Date()
+    const month = today.toLocaleDateString("en-US", { month: "short" })
+    const day = today.getDate()
 
     data.push({
       date: `${month} ${day}`,
       created: guestStats.createdToday || 0,
-    });
+    })
 
-    return data;
-  };
+    return data
+  }
+
+  const tabs = [
+    { id: "overview", label: "Overview", icon: Layers },
+    { id: "activity", label: "Student Volume Trend", icon: TrendingUp },
+    { id: "status", label: "Database Status Breakdown", icon: PieChartIcon },
+    { id: "applications", label: "Outbound Click Analytics", icon: FileSpreadsheet },
+  ]
 
   if (loading) {
     return (
-      <div className="loading">
-        <div className="spinner"></div>
-      </div>
-    );
+      <AdminLayout title="Reports & Analytics">
+        <div className="min-h-[400px] flex flex-col items-center justify-center">
+          <Loader2 className="w-7 h-7 text-primary-600 animate-spin" strokeWidth={1.75} />
+          <p className="mt-2 text-2xs font-semibold text-neutral-500 uppercase tracking-wider">
+            Compiling Analytical Audit
+          </p>
+        </div>
+      </AdminLayout>
+    )
   }
 
+  const latestSessionId =
+    scholarships.length > 0
+      ? scholarships[0].scrapingSessionId || scholarships[0].sessionId
+      : null
+
+  const recentScrapeCount = latestSessionId
+    ? scholarships.filter((s) => {
+        const sId = s.scrapingSessionId || s.sessionId
+        return sId === latestSessionId
+      }).length
+    : 0
+
+  const activeNowCount = latestSessionId
+    ? scholarships.filter((s) => {
+        const sId = s.scrapingSessionId || s.sessionId
+        const isActive = String(s.status || "active").toLowerCase() === "active"
+        return sId === latestSessionId && isActive
+      }).length
+    : 0
+
   return (
-    <AdminLayout title="Reports & Analytics">
-      {/* Tabs Navigation */}
-      <div
-        style={{
-          background: "white",
-          borderRadius: "12px",
-          border: "1px solid #e5e7eb",
-          marginBottom: "2rem",
-          padding: "0.5rem",
-          display: "flex",
-          gap: "0.5rem",
-          overflowX: "auto",
-          boxShadow: "0 2px 4px rgba(0,0,0,0.05)",
-        }}
-      >
-        <button
-          onClick={() => setActiveTab("overview")}
-          style={{
-            flex: "1",
-            minWidth: "140px",
-            padding: "0.875rem 1.25rem",
-            border: "none",
-            borderRadius: "8px",
-            background: activeTab === "overview" ? "#2563eb" : "transparent",
-            color: activeTab === "overview" ? "white" : "#6b7280",
-            fontWeight: activeTab === "overview" ? "700" : "600",
-            fontSize: "0.875rem",
-            cursor: "pointer",
-            transition: "all 0.2s ease",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: "0.5rem",
-          }}
-        >
-          <HiOutlineChartBarSquare className="w-5 h-5" />
-          Overview
-        </button>
-        <button
-          onClick={() => setActiveTab("activity")}
-          style={{
-            flex: "1",
-            minWidth: "140px",
-            padding: "0.875rem 1.25rem",
-            border: "none",
-            borderRadius: "8px",
-            background: activeTab === "activity" ? "#2563eb" : "transparent",
-            color: activeTab === "activity" ? "white" : "#6b7280",
-            fontWeight: activeTab === "activity" ? "700" : "600",
-            fontSize: "0.875rem",
-            cursor: "pointer",
-            transition: "all 0.2s ease",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: "0.5rem",
-          }}
-        >
-          <HiOutlineChartBarSquare className="w-5 h-5" />
-          Guest Activity
-        </button>
-        <button
-          onClick={() => setActiveTab("status")}
-          style={{
-            flex: "1",
-            minWidth: "140px",
-            padding: "0.875rem 1.25rem",
-            border: "none",
-            borderRadius: "8px",
-            background: activeTab === "status" ? "#2563eb" : "transparent",
-            color: activeTab === "status" ? "white" : "#6b7280",
-            fontWeight: activeTab === "status" ? "700" : "600",
-            fontSize: "0.875rem",
-            cursor: "pointer",
-            transition: "all 0.2s ease",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: "0.5rem",
-          }}
-        >
-          <HiOutlineDocumentArrowDown className="w-5 h-5" />
-          Scholarship Status
-        </button>
-        <button
-          onClick={() => setActiveTab("applications")}
-          style={{
-            flex: "1",
-            minWidth: "140px",
-            padding: "0.875rem 1.25rem",
-            border: "none",
-            borderRadius: "8px",
-            background:
-              activeTab === "applications" ? "#2563eb" : "transparent",
-            color: activeTab === "applications" ? "white" : "#6b7280",
-            fontWeight: activeTab === "applications" ? "700" : "600",
-            fontSize: "0.875rem",
-            cursor: "pointer",
-            transition: "all 0.2s ease",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: "0.5rem",
-          }}
-        >
-          <HiOutlineDocumentArrowDown className="w-5 h-5" />
-          Applications
-        </button>
-      </div>
-
-      {/* Overview Tab */}
-      {activeTab === "overview" && (
-        <div>
-          {/* Stats Grid */}
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(2, 1fr)", // Still forces 2 columns
-              gap: "1.5rem",
-              marginBottom: "2rem",
-              width: "100%",
-            }}
-          >
-            {/* 1. All-Time Scholarships */}
-            <div
-              style={{
-                background: "white",
-                padding: "2rem", // Good spacing, but not huge
-                borderRadius: "16px",
-                border: "1px solid #f1f5f9",
-                boxShadow:
-                  "0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)",
-                display: "flex",
-                alignItems: "center",
-                gap: "1.5rem",
-                transition: "transform 0.2s",
-              }}
-              onMouseEnter={(e) =>
-                (e.currentTarget.style.transform = "translateY(-2px)")
-              }
-              onMouseLeave={(e) =>
-                (e.currentTarget.style.transform = "translateY(0)")
-              }
-            >
-              {/* Icon Box - Reduced size */}
-              <div
-                style={{
-                  background: "#eff6ff",
-                  color: "#2563eb",
-                  minWidth: "64px",
-                  height: "64px",
-                  borderRadius: "12px",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: "2rem",
-                }}
+    <AdminLayout title="Reports & Operations Analytics">
+      <div className="space-y-4">
+        
+        {/* Navigation Tabs */}
+        <div className="bg-white p-1 rounded-lg border border-neutral-200 shadow-2xs flex gap-1 overflow-x-auto">
+          {tabs.map((tab) => {
+            const Icon = tab.icon
+            const isActive = activeTab === tab.id
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex-1 min-w-[140px] px-3 py-2 rounded-md text-xs font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer ${
+                  isActive
+                    ? "bg-neutral-900 text-white shadow-2xs"
+                    : "text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100"
+                }`}
               >
-                <HiOutlineAcademicCap />
-              </div>
-
-              {/* Text Content - Balanced Fonts */}
-              <div style={{ flex: 1 }}>
-                <p
-                  style={{
-                    margin: 0,
-                    color: "#64748b",
-                    fontSize: "0.9rem",
-                    fontWeight: "600",
-                  }}
-                >
-                  All-Time Total
-                </p>
-                <h3
-                  style={{
-                    margin: "4px 0 0 0",
-                    fontSize: "2.25rem",
-                    fontWeight: "700",
-                    color: "#1e293b",
-                    lineHeight: "1.2",
-                  }}
-                >
-                  {allTimeScholarshipsCount !== null
-                    ? allTimeScholarshipsCount
-                    : "..."}
-                </h3>
-              </div>
-            </div>
-
-            {/* 2. Current Total (Recent Scrape) */}
-            <div
-              style={{
-                background: "white",
-                padding: "2rem",
-                borderRadius: "16px",
-                border: "1px solid #f1f5f9",
-                boxShadow:
-                  "0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)",
-                display: "flex",
-                alignItems: "center",
-                gap: "1.5rem",
-                transition: "transform 0.2s",
-              }}
-              onMouseEnter={(e) =>
-                (e.currentTarget.style.transform = "translateY(-2px)")
-              }
-              onMouseLeave={(e) =>
-                (e.currentTarget.style.transform = "translateY(0)")
-              }
-            >
-              <div
-                style={{
-                  background: "#fdf4ff",
-                  color: "#c026d3",
-                  minWidth: "64px",
-                  height: "64px",
-                  borderRadius: "12px",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: "2rem",
-                }}
-              >
-                <HiOutlineClipboardList />
-              </div>
-              <div style={{ flex: 1 }}>
-                <p
-                  style={{
-                    margin: 0,
-                    color: "#64748b",
-                    fontSize: "0.9rem",
-                    fontWeight: "600",
-                  }}
-                >
-                  Recent Scrape
-                </p>
-                <h3
-                  style={{
-                    margin: "4px 0 0 0",
-                    fontSize: "2.25rem",
-                    fontWeight: "700",
-                    color: "#1e293b",
-                    lineHeight: "1.2",
-                  }}
-                >
-                  {(() => {
-                    const latestSessionId =
-                      scholarships.length > 0
-                        ? scholarships[0].scrapingSessionId ||
-                          scholarships[0].sessionId
-                        : null;
-                    if (!latestSessionId) return 0;
-                    return scholarships.filter((s) => {
-                      const sessionId = s.scrapingSessionId || s.sessionId;
-                      return sessionId === latestSessionId;
-                    }).length;
-                  })()}
-                </h3>
-              </div>
-            </div>
-
-            {/* 3. Active Scholarships */}
-            <div
-              style={{
-                background: "white",
-                padding: "2rem",
-                borderRadius: "16px",
-                border: "1px solid #f1f5f9",
-                boxShadow:
-                  "0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)",
-                display: "flex",
-                alignItems: "center",
-                gap: "1.5rem",
-                transition: "transform 0.2s",
-              }}
-              onMouseEnter={(e) =>
-                (e.currentTarget.style.transform = "translateY(-2px)")
-              }
-              onMouseLeave={(e) =>
-                (e.currentTarget.style.transform = "translateY(0)")
-              }
-            >
-              <div
-                style={{
-                  background: "#ecfdf5",
-                  color: "#059669",
-                  minWidth: "64px",
-                  height: "64px",
-                  borderRadius: "12px",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: "2rem",
-                }}
-              >
-                <HiOutlineCheckCircle />
-              </div>
-              <div style={{ flex: 1 }}>
-                <p
-                  style={{
-                    margin: 0,
-                    color: "#64748b",
-                    fontSize: "0.9rem",
-                    fontWeight: "600",
-                  }}
-                >
-                  Active Now
-                </p>
-                <h3
-                  style={{
-                    margin: "4px 0 0 0",
-                    fontSize: "2.25rem",
-                    fontWeight: "700",
-                    color: "#1e293b",
-                    lineHeight: "1.2",
-                  }}
-                >
-                  {(() => {
-                    const latestSessionId =
-                      scholarships.length > 0
-                        ? scholarships[0].scrapingSessionId ||
-                          scholarships[0].sessionId
-                        : null;
-                    if (!latestSessionId) return 0;
-                    return scholarships.filter((s) => {
-                      const sessionId = s.scrapingSessionId || s.sessionId;
-                      const isActive =
-                        String(s.status || "active").toLowerCase() === "active";
-                      return sessionId === latestSessionId && isActive;
-                    }).length;
-                  })()}
-                </h3>
-              </div>
-            </div>
-
-            {/* 4. Guest Users */}
-            {guestStats && (
-              <div
-                style={{
-                  background: "white",
-                  padding: "2rem",
-                  borderRadius: "16px",
-                  border: "1px solid #f1f5f9",
-                  boxShadow:
-                    "0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "1.5rem",
-                  transition: "transform 0.2s",
-                }}
-                onMouseEnter={(e) =>
-                  (e.currentTarget.style.transform = "translateY(-2px)")
-                }
-                onMouseLeave={(e) =>
-                  (e.currentTarget.style.transform = "translateY(0)")
-                }
-              >
-                <div
-                  style={{
-                    background: "#fff7ed",
-                    color: "#ea580c",
-                    minWidth: "64px",
-                    height: "64px",
-                    borderRadius: "12px",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontSize: "2rem",
-                  }}
-                >
-                  <HiOutlineUsers />
-                </div>
-                <div style={{ flex: 1 }}>
-                  <p
-                    style={{
-                      margin: 0,
-                      color: "#64748b",
-                      fontSize: "0.9rem",
-                      fontWeight: "600",
-                    }}
-                  >
-                    Guest Users
-                  </p>
-                  <h3
-                    style={{
-                      margin: "4px 0 0 0",
-                      fontSize: "2.25rem",
-                      fontWeight: "700",
-                      color: "#1e293b",
-                      lineHeight: "1.2",
-                    }}
-                  >
-                    {guestStats.totalCreated}
-                  </h3>
-                </div>
-              </div>
-            )}
-          </div>
+                <Icon className={`w-3.5 h-3.5 ${isActive ? "text-primary-400" : "text-neutral-500"}`} strokeWidth={1.75} />
+                <span>{tab.label}</span>
+              </button>
+            )
+          })}
         </div>
-      )}
 
-      {/* Guest Activity Tab */}
-      {activeTab === "activity" &&
-        guestStats &&
-        prepareChartData().length > 0 && (
-          <div>
-            <div
-              style={{
-                background: "white",
-                borderRadius: "12px",
-                border: "1px solid #e5e7eb",
-                marginBottom: "2rem",
-                overflow: "hidden",
-                boxShadow: "0 2px 4px rgba(0,0,0,0.05)",
-              }}
-            >
-              <h3
-                style={{
-                  padding: "1.5rem",
-                  margin: 0,
-                  borderBottom: "1px solid #e5e7eb",
-                  fontSize: "1.25rem",
-                  fontWeight: "700",
-                  color: "#1f2937",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "0.5rem",
-                }}
-              >
-                <HiOutlineChartBarSquare className="w-6 h-6 text-blue-600" />
-                Guest Activity Trend (Last 30 Days)
-              </h3>
-              <div style={{ padding: "2rem" }}>
-                <ResponsiveContainer width="100%" height={400}>
-                  <LineChart data={prepareChartData()}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                    <XAxis
-                      dataKey="date"
-                      stroke="#6b7280"
-                      style={{ fontSize: "0.875rem" }}
-                    />
-                    <YAxis stroke="#6b7280" style={{ fontSize: "0.875rem" }} />
-                    <Tooltip
-                      contentStyle={{
-                        background: "white",
-                        border: "1px solid #e5e7eb",
-                        borderRadius: "8px",
-                        padding: "0.5rem 1rem",
-                        boxShadow: "0 4px 6px rgba(0, 0, 0, 0.1)",
-                      }}
-                      itemStyle={{ color: "#111827", fontWeight: "600" }}
-                    />
-                    <Legend />
-                    <Line
-                      type="monotone"
-                      dataKey="created"
-                      stroke="#2563eb"
-                      strokeWidth={2}
-                      name="Guests Created"
-                      dot={{ fill: "#2563eb", r: 4 }}
-                      activeDot={{ r: 6 }}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
+        {/* 1. OVERVIEW TAB */}
+        {activeTab === "overview" && (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="bg-white p-4 rounded-lg border border-neutral-200 shadow-2xs">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className="text-3xs font-bold uppercase tracking-wider text-neutral-500">All-Time Grants</span>
+                <div className="w-7 h-7 rounded-md bg-neutral-100 border border-neutral-200 flex items-center justify-center text-primary-600">
+                  <GraduationCap className="w-4 h-4" strokeWidth={1.75} />
+                </div>
               </div>
+              <div className="text-2xl font-bold font-mono text-neutral-900 leading-tight">
+                {allTimeScholarshipsCount !== null ? allTimeScholarshipsCount : 0}
+              </div>
+              <p className="mt-1 text-3xs text-neutral-500">Cumulative historical database records</p>
+            </div>
+
+            <div className="bg-white p-4 rounded-lg border border-neutral-200 shadow-2xs">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className="text-3xs font-bold uppercase tracking-wider text-neutral-500">Latest Scrape</span>
+                <div className="w-7 h-7 rounded-md bg-neutral-100 border border-neutral-200 flex items-center justify-center text-primary-600">
+                  <Activity className="w-4 h-4" strokeWidth={1.75} />
+                </div>
+              </div>
+              <div className="text-2xl font-bold font-mono text-neutral-900 leading-tight">
+                {recentScrapeCount}
+              </div>
+              <p className="mt-1 text-3xs text-neutral-500">Records extracted in most recent run</p>
+            </div>
+
+            <div className="bg-white p-4 rounded-lg border border-neutral-200 shadow-2xs">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className="text-3xs font-bold uppercase tracking-wider text-success-700">Active Now</span>
+                <div className="w-7 h-7 rounded-md bg-success-50 border border-success-200 flex items-center justify-center text-success-700">
+                  <CheckCircle2 className="w-4 h-4" strokeWidth={1.75} />
+                </div>
+              </div>
+              <div className="text-2xl font-bold font-mono text-neutral-900 leading-tight">
+                {activeNowCount}
+              </div>
+              <p className="mt-1 text-3xs text-neutral-500">Non-expired and matching eligible levels</p>
+            </div>
+
+            <div className="bg-white p-4 rounded-lg border border-neutral-200 shadow-2xs">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className="text-3xs font-bold uppercase tracking-wider text-neutral-500">Student Sessions</span>
+                <div className="w-7 h-7 rounded-md bg-neutral-100 border border-neutral-200 flex items-center justify-center text-neutral-700">
+                  <Users className="w-4 h-4" strokeWidth={1.75} />
+                </div>
+              </div>
+              <div className="text-2xl font-bold font-mono text-neutral-900 leading-tight">
+                {guestStats ? guestStats.totalCreated : 0}
+              </div>
+              <p className="mt-1 text-3xs text-neutral-500">Total verified academic lookups</p>
             </div>
           </div>
         )}
 
-      {/* Scholarship Status Tab */}
-      {activeTab === "status" && scholarshipStatus.length > 0 && (
-        <div>
-          <div
-            style={{
-              background: "white",
-              borderRadius: "12px",
-              border: "1px solid #e5e7eb",
-              marginBottom: "2rem",
-              overflow: "hidden",
-              boxShadow: "0 2px 4px rgba(0,0,0,0.05)",
-            }}
-          >
-            <h3
-              style={{
-                padding: "1.5rem",
-                margin: 0,
-                borderBottom: "1px solid #e5e7eb",
-                fontSize: "1.25rem",
-                fontWeight: "700",
-                color: "#1f2937",
-                display: "flex",
-                alignItems: "center",
-                gap: "0.5rem",
-              }}
-            >
-              <HiOutlineChartBarSquare className="w-6 h-6 text-blue-600" />
-              Scholarship Status Distribution
-            </h3>
-            <div style={{ padding: "2rem" }}>
-              <ResponsiveContainer width="100%" height={400}>
+        {/* 2. ACTIVITY TAB */}
+        {activeTab === "activity" && (
+          <div className="bg-white rounded-lg border border-neutral-200 shadow-2xs p-4 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-neutral-200">
+              <div className="flex items-center gap-2">
+                <TrendingUp className="w-4 h-4 text-primary-600" strokeWidth={1.75} />
+                <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-900">
+                  Student Verification Volume (Last 30 Days)
+                </h3>
+              </div>
+              <span className="text-3xs font-mono text-neutral-500">Daily Upload Audits</span>
+            </div>
+
+            <div className="h-[380px] w-full pt-2">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={prepareChartData()}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" vertical={false} />
+                  <XAxis dataKey="date" stroke="#94A3B8" fontSize={11} tickLine={false} />
+                  <YAxis stroke="#94A3B8" fontSize={11} tickLine={false} axisLine={false} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "#FFFFFF",
+                      borderColor: "#E2E8F0",
+                      borderRadius: "6px",
+                      fontSize: "12px",
+                      boxShadow: "0 2px 4px rgba(0,0,0,0.05)",
+                    }}
+                  />
+                  <Legend verticalAlign="top" height={36} wrapperStyle={{ fontSize: "11px" }} />
+                  <Line
+                    type="monotone"
+                    dataKey="created"
+                    name="Student Sessions Analyzed"
+                    stroke="#2F6FED"
+                    strokeWidth={2}
+                    dot={{ fill: "#2F6FED", r: 3 }}
+                    activeDot={{ r: 5 }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        )}
+
+        {/* 3. STATUS TAB */}
+        {activeTab === "status" && (
+          <div className="bg-white rounded-lg border border-neutral-200 shadow-2xs p-4 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-neutral-200">
+              <div className="flex items-center gap-2">
+                <PieChartIcon className="w-4 h-4 text-primary-600" strokeWidth={1.75} />
+                <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-900">
+                  Database Status Breakdown
+                </h3>
+              </div>
+              <span className="text-3xs font-mono text-neutral-500">Live Status Rules</span>
+            </div>
+
+            <div className="h-[380px] w-full pt-2">
+              <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
                     data={scholarshipStatus}
                     cx="50%"
                     cy="50%"
-                    innerRadius={80}
-                    outerRadius={140}
+                    innerRadius={70}
+                    outerRadius={120}
                     paddingAngle={3}
                     dataKey="value"
                     label={({ name, value, percent }) =>
                       `${name}: ${value} (${(percent * 100).toFixed(0)}%)`
                     }
-                    labelLine={{ stroke: "#9ca3af", strokeWidth: 1 }}
+                    labelLine={{ stroke: "#CBD5E1", strokeWidth: 1 }}
                   >
                     {scholarshipStatus.map((entry, index) => (
-                      <Cell
-                        key={`cell-${index}`}
-                        fill={getStatusColors(entry.status)}
-                      />
+                      <Cell key={`cell-${index}`} fill={getStatusColor(entry.status)} />
                     ))}
                   </Pie>
                   <Tooltip
                     contentStyle={{
-                      background: "white",
-                      border: "1px solid #e5e7eb",
-                      borderRadius: "8px",
-                      padding: "0.5rem 1rem",
-                      boxShadow: "0 4px 6px rgba(0, 0, 0, 0.1)",
+                      backgroundColor: "#FFFFFF",
+                      borderColor: "#E2E8F0",
+                      borderRadius: "6px",
+                      fontSize: "12px",
                     }}
-                    itemStyle={{ color: "#111827", fontWeight: "600" }}
                   />
                   <Legend
                     verticalAlign="bottom"
                     height={36}
-                    iconType="circle"
-                    formatter={(value, entry) => (
-                      <span style={{ color: "#374151", fontSize: "0.875rem" }}>
-                        {value}: {entry.payload.value}
-                      </span>
-                    )}
+                    wrapperStyle={{ fontSize: "11px" }}
                   />
                 </PieChart>
               </ResponsiveContainer>
             </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Applications Tab */}
-      {activeTab === "applications" &&
-        scholarshipApplications &&
-        scholarshipApplications.length > 0 && (
-          <div>
-            <div
-              style={{
-                background: "white",
-                borderRadius: "12px",
-                border: "1px solid #e5e7eb",
-                marginBottom: "2rem",
-                overflow: "hidden",
-                boxShadow: "0 2px 4px rgba(0,0,0,0.05)",
-              }}
-            >
-              <h3
-                style={{
-                  padding: "1.5rem",
-                  margin: 0,
-                  borderBottom: "1px solid #e5e7eb",
-                  fontSize: "1.25rem",
-                  fontWeight: "700",
-                  color: "#1f2937",
-                }}
-              >
-                Scholarship Application Analytics
-              </h3>
-              <div style={{ padding: "1rem", overflowX: "auto" }}>
-                <table
-                  style={{
-                    width: "100%",
-                    borderCollapse: "collapse",
-                    fontSize: "0.9rem",
-                  }}
-                >
-                  <thead>
-                    <tr style={{ borderBottom: "2px solid #e5e7eb" }}>
-                      <th
-                        style={{
-                          textAlign: "left",
-                          padding: "0.75rem",
-                          fontWeight: "600",
-                          color: "#374151",
-                        }}
-                      >
-                        Scholarship Title
-                      </th>
-                      <th
-                        style={{
-                          textAlign: "center",
-                          padding: "0.75rem",
-                          fontWeight: "600",
-                          color: "#374151",
-                        }}
-                      >
-                        Matched Apps
-                      </th>
-                      <th
-                        style={{
-                          textAlign: "center",
-                          padding: "0.75rem",
-                          fontWeight: "600",
-                          color: "#374151",
-                        }}
-                      >
-                        Non-Matched Apps
-                      </th>
-                      <th
-                        style={{
-                          textAlign: "center",
-                          padding: "0.75rem",
-                          fontWeight: "600",
-                          color: "#374151",
-                        }}
-                      >
-                        Total Applications
-                      </th>
-                      <th
-                        style={{
-                          textAlign: "center",
-                          padding: "0.75rem",
-                          fontWeight: "600",
-                          color: "#374151",
-                        }}
-                      >
-                        Earliest Application
-                      </th>
-                      <th
-                        style={{
-                          textAlign: "center",
-                          padding: "0.75rem",
-                          fontWeight: "600",
-                          color: "#374151",
-                        }}
-                      >
-                        Latest Application
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {scholarshipApplications
-                      .slice(
-                        (currentPage - 1) * itemsPerPage,
-                        currentPage * itemsPerPage
-                      )
-                      .map((item, index) => (
-                        <tr
-                          key={item._id}
-                          style={{
-                            borderBottom: "1px solid #f3f4f6",
-                          }}
-                        >
-                          <td
-                            style={{
-                              padding: "0.75rem",
-                              fontWeight: "500",
-                              color: "#111827",
-                            }}
-                          >
-                            {item.scholarshipTitle}
-                          </td>
-                          <td
-                            style={{ padding: "0.75rem", textAlign: "center" }}
-                          >
-                            <span
-                              style={{
-                                background: "#dcfce7",
-                                color: "#166534",
-                                padding: "0.25rem 0.75rem",
-                                borderRadius: "12px",
-                                fontWeight: "600",
-                                fontSize: "0.875rem",
-                              }}
-                            >
-                              {item.matchedApplications || 0}
-                            </span>
-                          </td>
-                          <td
-                            style={{ padding: "0.75rem", textAlign: "center" }}
-                          >
-                            <span
-                              style={{
-                                background: "#fef3c7",
-                                color: "#92400e",
-                                padding: "0.25rem 0.75rem",
-                                borderRadius: "12px",
-                                fontWeight: "600",
-                                fontSize: "0.875rem",
-                              }}
-                            >
-                              {item.nonMatchedApplications || 0}
-                            </span>
-                          </td>
-                          <td
-                            style={{
-                              padding: "0.75rem",
-                              textAlign: "center",
-                              color: "#2563eb",
-                              fontWeight: "600",
-                            }}
-                          >
-                            {item.totalApplications}
-                          </td>
-                          <td
-                            style={{
-                              padding: "0.75rem",
-                              textAlign: "center",
-                              color: "#6b7280",
-                            }}
-                          >
-                            {item.earliestApplication
-                              ? new Date(
-                                  item.earliestApplication
-                                ).toLocaleDateString()
-                              : "N/A"}
-                          </td>
-                          <td
-                            style={{
-                              padding: "0.75rem",
-                              textAlign: "center",
-                              color: "#6b7280",
-                            }}
-                          >
-                            {item.latestApplication
-                              ? new Date(
-                                  item.latestApplication
-                                ).toLocaleDateString()
-                              : "N/A"}
-                          </td>
-                        </tr>
-                      ))}
-                  </tbody>
-                </table>
+        {/* 4. APPLICATIONS TAB */}
+        {activeTab === "applications" && (
+          <div className="bg-white rounded-lg border border-neutral-200 shadow-2xs overflow-hidden space-y-3 p-4">
+            <div className="flex items-center justify-between pb-2 border-b border-neutral-200">
+              <div className="flex items-center gap-2">
+                <FileSpreadsheet className="w-4 h-4 text-primary-600" strokeWidth={1.75} />
+                <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-900">
+                  Outbound Sponsor Application Analytics
+                </h3>
+              </div>
+              <span className="text-3xs font-mono text-neutral-500">
+                {scholarshipApplications.length} Total Monitored Grants
+              </span>
+            </div>
 
-                {/* Pagination Controls */}
-                {scholarshipApplications.length > itemsPerPage && (
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "center",
-                      alignItems: "center",
-                      gap: "0.5rem",
-                      padding: "1.5rem 1rem 0.5rem",
-                      borderTop: "1px solid #e5e7eb",
-                      marginTop: "1rem",
-                    }}
-                  >
-                    <button
-                      onClick={() =>
-                        setCurrentPage((prev) => Math.max(1, prev - 1))
-                      }
-                      disabled={currentPage === 1}
-                      style={{
-                        padding: "0.5rem 1rem",
-                        border: "1px solid #e5e7eb",
-                        borderRadius: "6px",
-                        background: currentPage === 1 ? "#f3f4f6" : "white",
-                        color: currentPage === 1 ? "#9ca3af" : "#374151",
-                        cursor: currentPage === 1 ? "not-allowed" : "pointer",
-                        fontWeight: "500",
-                        fontSize: "0.875rem",
-                      }}
-                    >
-                      Previous
-                    </button>
-
-                    {Array.from(
-                      {
-                        length: Math.ceil(
-                          scholarshipApplications.length / itemsPerPage
-                        ),
-                      },
-                      (_, i) => i + 1
-                    ).map((page) => (
-                      <button
-                        key={page}
-                        onClick={() => setCurrentPage(page)}
-                        style={{
-                          padding: "0.5rem 0.75rem",
-                          border: "1px solid #e5e7eb",
-                          borderRadius: "6px",
-                          background:
-                            currentPage === page ? "#2563eb" : "white",
-                          color: currentPage === page ? "white" : "#374151",
-                          cursor: "pointer",
-                          fontWeight: currentPage === page ? "600" : "500",
-                          fontSize: "0.875rem",
-                          minWidth: "2.5rem",
-                        }}
-                      >
-                        {page}
-                      </button>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="bg-neutral-50 border-b border-neutral-200 text-3xs font-bold uppercase tracking-wider text-neutral-500">
+                    <th className="py-2 px-3">Scholarship Opportunity</th>
+                    <th className="py-2 px-3 text-center">Direct Matches</th>
+                    <th className="py-2 px-3 text-center">Non-Matched</th>
+                    <th className="py-2 px-3 text-center">Total Clicks</th>
+                    <th className="py-2 px-3 text-center">First Activity</th>
+                    <th className="py-2 px-3 text-center">Recent Activity</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-neutral-200">
+                  {scholarshipApplications
+                    .slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage)
+                    .map((item) => (
+                      <tr key={item._id} className="hover:bg-neutral-50/70 transition-colors">
+                        <td className="py-2 px-3 font-semibold text-neutral-900 max-w-xs truncate">
+                          {item.scholarshipTitle}
+                        </td>
+                        <td className="py-2 px-3 text-center whitespace-nowrap">
+                          <span className="px-2 py-0.5 rounded text-3xs font-bold bg-success-50 text-success-700 border border-success-200">
+                            {item.matchedApplications || 0}
+                          </span>
+                        </td>
+                        <td className="py-2 px-3 text-center whitespace-nowrap">
+                          <span className="px-2 py-0.5 rounded text-3xs font-bold bg-warning-50 text-warning-700 border border-warning-200">
+                            {item.nonMatchedApplications || 0}
+                          </span>
+                        </td>
+                        <td className="py-2 px-3 text-center font-bold font-mono text-primary-700">
+                          {item.totalApplications}
+                        </td>
+                        <td className="py-2 px-3 text-center text-3xs text-neutral-500 font-mono">
+                          {item.earliestApplication
+                            ? new Date(item.earliestApplication).toLocaleDateString()
+                            : "N/A"}
+                        </td>
+                        <td className="py-2 px-3 text-center text-3xs text-neutral-500 font-mono">
+                          {item.latestApplication
+                            ? new Date(item.latestApplication).toLocaleDateString()
+                            : "N/A"}
+                        </td>
+                      </tr>
                     ))}
 
-                    <button
-                      onClick={() =>
-                        setCurrentPage((prev) =>
-                          Math.min(
-                            Math.ceil(
-                              scholarshipApplications.length / itemsPerPage
-                            ),
-                            prev + 1
-                          )
-                        )
-                      }
-                      disabled={
-                        currentPage ===
-                        Math.ceil(scholarshipApplications.length / itemsPerPage)
-                      }
-                      style={{
-                        padding: "0.5rem 1rem",
-                        border: "1px solid #e5e7eb",
-                        borderRadius: "6px",
-                        background:
-                          currentPage ===
-                          Math.ceil(
-                            scholarshipApplications.length / itemsPerPage
-                          )
-                            ? "#f3f4f6"
-                            : "white",
-                        color:
-                          currentPage ===
-                          Math.ceil(
-                            scholarshipApplications.length / itemsPerPage
-                          )
-                            ? "#9ca3af"
-                            : "#374151",
-                        cursor:
-                          currentPage ===
-                          Math.ceil(
-                            scholarshipApplications.length / itemsPerPage
-                          )
-                            ? "not-allowed"
-                            : "pointer",
-                        fontWeight: "500",
-                        fontSize: "0.875rem",
-                      }}
-                    >
-                      Next
-                    </button>
-                  </div>
-                )}
-              </div>
+                  {scholarshipApplications.length === 0 && (
+                    <tr>
+                      <td colSpan="6" className="py-8 text-center text-neutral-400 text-xs">
+                        No click or application records tracked yet.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
             </div>
+
+            {/* Pagination */}
+            {scholarshipApplications.length > itemsPerPage && (
+              <div className="flex items-center justify-between pt-3 border-t border-neutral-200 text-xs">
+                <span className="text-3xs text-neutral-500">
+                  Showing {(currentPage - 1) * itemsPerPage + 1} to{" "}
+                  {Math.min(currentPage * itemsPerPage, scholarshipApplications.length)} of{" "}
+                  {scholarshipApplications.length}
+                </span>
+
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+                    disabled={currentPage === 1}
+                    className="px-2.5 py-1 rounded border border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed text-2xs font-medium cursor-pointer"
+                  >
+                    Previous
+                  </button>
+
+                  <span className="px-2 text-2xs font-mono text-neutral-600">
+                    Page {currentPage} of {Math.ceil(scholarshipApplications.length / itemsPerPage)}
+                  </span>
+
+                  <button
+                    onClick={() =>
+                      setCurrentPage((prev) =>
+                        Math.min(Math.ceil(scholarshipApplications.length / itemsPerPage), prev + 1)
+                      )
+                    }
+                    disabled={currentPage === Math.ceil(scholarshipApplications.length / itemsPerPage)}
+                    className="px-2.5 py-1 rounded border border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed text-2xs font-medium cursor-pointer"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
-    </AdminLayout>
-  );
-};
 
-export default ReportsPage;
+      </div>
+    </AdminLayout>
+  )
+}
+
+export default ReportsPage

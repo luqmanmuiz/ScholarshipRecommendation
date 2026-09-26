@@ -1,38 +1,42 @@
-"use client";
-
-import { useState, useEffect, useCallback } from "react";
-import ConfirmModal from "../../components/ConfirmModal";
-import { useScholarships } from "../../contexts/ScholarshipContext";
-import AdminLayout from "../../components/AdminLayout";
+import { useState, useEffect, useCallback } from "react"
+import ConfirmModal from "../../components/ConfirmModal"
+import { useScholarships } from "../../contexts/ScholarshipContext"
+import AdminLayout from "../../components/AdminLayout"
 import {
-  HiOutlineDocumentText,
-  HiOutlineCheckCircle,
-  HiOutlineXCircle,
-  HiOutlineChartBarSquare,
-  HiOutlineClock,
-  HiOutlineCalendar,
-  HiOutlineArrowTopRightOnSquare,
-} from "react-icons/hi2";
-import { FaGraduationCap } from "react-icons/fa";
+  ExternalLink,
+  Search,
+  RefreshCw,
+  Edit2,
+  Trash2,
+  Loader2,
+  Sparkles,
+} from "lucide-react"
 
+/**
+ * ScholarshipManagement Page
+ * Density: .density-compact
+ * High-density administrative table with scraper controls, SSE progress stream,
+ * status filtering, and edit drawer/editor.
+ */
 const ScholarshipManagement = () => {
   const {
     scholarships,
     updateScholarship,
     deleteScholarship,
     fetchScholarships,
-  } = useScholarships();
+  } = useScholarships()
 
-  const [showForm, setShowForm] = useState(false);
-  const [editingScholarship, setEditingScholarship] = useState(null);
-  const [filterStatus, setFilterStatus] = useState("all");
-  const [searchTerm, setSearchTerm] = useState("");
+  const [showForm, setShowForm] = useState(false)
+  const [editingScholarship, setEditingScholarship] = useState(null)
+  const [filterStatus, setFilterStatus] = useState("all")
+  const [searchTerm, setSearchTerm] = useState("")
   const [formData, setFormData] = useState({
     title: "",
     deadline: "",
     studyLevels: [],
     requirements: {
       minGPA: "",
+      majors: "",
     },
     provider: {
       name: "",
@@ -41,135 +45,124 @@ const ScholarshipManagement = () => {
     },
     status: "active",
     eligibleCourses: "",
-  });
-  const [message, setMessage] = useState("");
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [scholarshipToDelete, setScholarshipToDelete] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [scrapeLoading, setScrapeLoading] = useState(false);
-  const [scrapeMessage, setScrapeMessage] = useState("");
+  })
+  const [message, setMessage] = useState("")
+  const [showDeleteModal, setShowDeleteModal] = useState(false)
+  const [scholarshipToDelete, setScholarshipToDelete] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const [scrapeLoading, setScrapeLoading] = useState(false)
+  const [scrapeMessage, setScrapeMessage] = useState("")
   const [scrapeProgress, setScrapeProgress] = useState({
     current: 0,
     total: 0,
     currentScholarship: "",
-  });
-  const [eventSource, setEventSource] = useState(null);
-  const [scrapingStats, setScrapingStats] = useState(null);
-  const [lastSuccessfulScrape, setLastSuccessfulScrape] = useState(null);
+  })
+  const [eventSource, setEventSource] = useState(null)
+  const [scrapingStats, setScrapingStats] = useState(null)
+  const [lastSuccessfulScrape, setLastSuccessfulScrape] = useState(null)
 
-  // Memoized fetch function for useEffect dependency
-  const stableFetchScholarships = useCallback(fetchScholarships, []);
+  const stableFetchScholarships = useCallback(fetchScholarships, [])
 
   useEffect(() => {
-    stableFetchScholarships();
-  }, [stableFetchScholarships]);
+    stableFetchScholarships()
+  }, [stableFetchScholarships])
 
-  // Fetch scraping stats on mount
   useEffect(() => {
     const fetchScrapingStats = async () => {
       try {
-        const token = localStorage.getItem("token");
+        const token = localStorage.getItem("token")
         const response = await fetch("/api/scholarships/scraping-stats", {
           headers: {
             Authorization: `Bearer ${token}`,
           },
-        });
-        const data = await response.json();
+        })
+        const data = await response.json()
         if (data.success && data.data) {
-          setScrapingStats(data.data);
+          setScrapingStats(data.data)
         }
         if (data.lastSuccessfulScrape) {
-          setLastSuccessfulScrape(data.lastSuccessfulScrape);
+          setLastSuccessfulScrape(data.lastSuccessfulScrape)
         }
       } catch (error) {
-        console.error("Error fetching scraping stats:", error);
+        console.error("Error fetching scraping stats:", error)
       }
-    };
-    fetchScrapingStats();
-  }, []);
+    }
+    fetchScrapingStats()
+  }, [])
 
-  // Cleanup event source on unmount
   useEffect(() => {
     return () => {
       if (eventSource) {
-        eventSource.close();
+        eventSource.close()
       }
-    };
-  }, [eventSource]);
+    }
+  }, [eventSource])
 
-  // Utility to parse deadline strings
   const tryParseDeadline = (value) => {
-    if (!value) return null;
-    if (value instanceof Date) return isNaN(value.getTime()) ? null : value;
+    if (!value) return null
+    if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value
     if (typeof value === "number") {
-      const d = new Date(value);
-      return isNaN(d.getTime()) ? null : d;
+      const d = new Date(value)
+      return Number.isNaN(d.getTime()) ? null : d
     }
     if (typeof value === "string") {
       try {
-        const d = new Date(value);
-        return isNaN(d.getTime()) ? null : d;
+        const d = new Date(value)
+        return Number.isNaN(d.getTime()) ? null : d
       } catch (e) {
-        return null;
+        return null
       }
     }
-    return null;
-  };
+    return null
+  }
 
-  // Format duration in human-readable format
   const formatDuration = (seconds) => {
-    if (!seconds) return "0s";
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    const secs = seconds % 60;
+    if (!seconds) return "0s"
+    const hours = Math.floor(seconds / 3600)
+    const minutes = Math.floor((seconds % 3600) / 60)
+    const secs = seconds % 60
 
-    const parts = [];
-    if (hours > 0) parts.push(`${hours}h`);
-    if (minutes > 0) parts.push(`${minutes}m`);
-    if (secs > 0 || parts.length === 0) parts.push(`${secs}s`);
+    const parts = []
+    if (hours > 0) parts.push(`${hours}h`)
+    if (minutes > 0) parts.push(`${minutes}m`)
+    if (secs > 0 || parts.length === 0) parts.push(`${secs}s`)
 
-    return parts.join(" ");
-  };
+    return parts.join(" ")
+  }
 
-  // Format last scrape time in human-readable format
   const formatLastScrapeTime = (timestamp) => {
-    if (!timestamp) return null;
+    if (!timestamp) return null
 
-    const now = new Date();
-    const scrapeTime = new Date(timestamp);
-    const diffInMs = now - scrapeTime;
-    const diffInMinutes = Math.floor(diffInMs / (1000 * 60));
-    const diffInHours = Math.floor(diffInMs / (1000 * 60 * 60));
+    const now = new Date()
+    const scrapeTime = new Date(timestamp)
+    const diffInMs = now - scrapeTime
+    const diffInMinutes = Math.floor(diffInMs / (1000 * 60))
+    const diffInHours = Math.floor(diffInMs / (1000 * 60 * 60))
 
-    // Show relative time if within 24 hours
     if (diffInHours < 24) {
-      if (diffInMinutes < 1) return "Just now";
-      if (diffInMinutes < 60)
-        return `${diffInMinutes} minute${diffInMinutes !== 1 ? "s" : ""} ago`;
-      return `${diffInHours} hour${diffInHours !== 1 ? "s" : ""} ago`;
+      if (diffInMinutes < 1) return "Just now"
+      if (diffInMinutes < 60) return `${diffInMinutes}m ago`
+      return `${diffInHours}h ago`
     }
 
-    // Otherwise show abbreviated date
-    const options = { day: "numeric", month: "short", year: "numeric" };
-    return scrapeTime.toLocaleDateString("en-GB", options);
-  };
+    const options = { day: "numeric", month: "short", year: "numeric" }
+    return scrapeTime.toLocaleDateString("en-GB", options)
+  }
 
-  // Get stats to display (live or last session)
   const getDisplayStats = () => {
-    // If scraping is active, show live stats
     if (scrapeLoading && scrapeProgress.total > 0) {
-      const totalProcessed = scrapeProgress.current;
+      const totalProcessed = scrapeProgress.current
       const successCount =
-        (scrapeProgress.savedCount || 0) + (scrapeProgress.updatedCount || 0);
-      const failedCount = scrapeProgress.failedCount || 0;
+        (scrapeProgress.savedCount || 0) + (scrapeProgress.updatedCount || 0)
+      const failedCount = scrapeProgress.failedCount || 0
       const successRate =
-        totalProcessed > 0 ? (successCount / totalProcessed) * 100 : 0;
+        totalProcessed > 0 ? (successCount / totalProcessed) * 100 : 0
       const startTime = scrapeProgress.startTime
         ? new Date(scrapeProgress.startTime)
-        : null;
+        : null
       const duration = startTime
         ? Math.floor((new Date() - startTime) / 1000)
-        : 0;
+        : 0
 
       return {
         totalProcessed,
@@ -178,15 +171,14 @@ const ScholarshipManagement = () => {
         successRate,
         duration,
         isLive: true,
-      };
+      }
     }
 
-    // Otherwise show last completed session
     if (scrapingStats) {
       const successRate =
         scrapingStats.totalProcessed > 0
           ? (scrapingStats.successCount / scrapingStats.totalProcessed) * 100
-          : 0;
+          : 0
 
       return {
         totalProcessed: scrapingStats.totalProcessed,
@@ -195,58 +187,49 @@ const ScholarshipManagement = () => {
         successRate,
         duration: scrapingStats.duration,
         isLive: false,
-      };
+      }
     }
 
-    return null;
-  };
+    return null
+  }
 
-  // Function to compute display status based on deadline and study levels
   const computeDisplayStatus = (scholarship) => {
-    const studyLevels = scholarship.studyLevels || [];
-    const studyLevel = scholarship.studyLevel;
+    const studyLevels = scholarship.studyLevels || []
+    const studyLevel = scholarship.studyLevel
     const hasValidStudyLevel =
       studyLevels.includes("degree") ||
       studyLevels.includes("diploma") ||
       studyLevel === "degree" ||
-      studyLevel === "diploma";
+      studyLevel === "diploma"
 
-    // 1. Check deadline first - expired scholarships go to Inactive/Expired tab
-    const deadlineValue = scholarship.deadline || scholarship.extractedDeadline;
-    const deadlineDate = tryParseDeadline(deadlineValue);
+    const deadlineValue = scholarship.deadline || scholarship.extractedDeadline
+    const deadlineDate = tryParseDeadline(deadlineValue)
 
     if (deadlineDate) {
-      const now = new Date();
+      const now = new Date()
       const todayMidnightUtc = new Date(
         Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
-      );
+      )
       const dl = new Date(
         Date.UTC(
           deadlineDate.getUTCFullYear(),
           deadlineDate.getUTCMonth(),
           deadlineDate.getUTCDate()
         )
-      );
-      if (dl.getTime() < todayMidnightUtc.getTime()) return "expired";
+      )
+      if (dl.getTime() < todayMidnightUtc.getTime()) return "expired"
     }
 
-    // 2. Check database status - inactive scholarships go to Inactive/Expired tab
-    const dbStatus = String(scholarship.status || "active").toLowerCase();
+    const dbStatus = String(scholarship.status || "active").toLowerCase()
+    if (dbStatus === "inactive") return "inactive"
 
-    if (dbStatus === "inactive") {
-      return "inactive";
-    }
-
-    // 3. Check study level - only for active, non-expired scholarships
     if (!hasValidStudyLevel) {
-      return "missing-study-level";
+      return "missing-study-level"
     }
 
-    // 4. Finally, if active, not expired, and has valid study level
-    return "active";
-  };
+    return "active"
+  }
 
-  // Function to calculate counts for filter buttons
   const getFilteredCounts = () => {
     const counts = {
       all: scholarships.length,
@@ -254,120 +237,97 @@ const ScholarshipManagement = () => {
       inactive: 0,
       missingStudyLevel: 0,
       expired: 0,
-    };
+    }
 
     for (const scholarship of scholarships) {
-      const status = computeDisplayStatus(scholarship);
+      const status = computeDisplayStatus(scholarship)
 
-      if (status === "active") {
-        counts.active++;
-      } else if (status === "inactive") {
-        counts.inactive++;
-      } else if (status === "expired") {
-        counts.expired++;
-      } else if (status === "missing-study-level") {
-        counts.missingStudyLevel++;
-      }
+      if (status === "active") counts.active++
+      else if (status === "inactive") counts.inactive++
+      else if (status === "expired") counts.expired++
+      else if (status === "missing-study-level") counts.missingStudyLevel++
     }
 
-    // Inactive/Expired tab should include: inactive + expired + missing study level
-    // But since missing-study-level only applies to ACTIVE scholarships now,
-    // we DON'T add it to inactiveTotal anymore
-    counts.inactiveTotal = counts.inactive + counts.expired;
+    counts.inactiveTotal = counts.inactive + counts.expired
+    return counts
+  }
 
-    return counts;
-  };
-
-  // Scrape cancellation function
   const handleCancelScraping = async () => {
     try {
-      const response = await fetch(
-        "/api/scholarships/cancel-scraping",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        }
-      );
+      const response = await fetch("/api/scholarships/cancel-scraping", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
+        },
+      })
 
-      const result = await response.json();
+      const result = await response.json()
       if (result.success) {
-        setScrapeMessage("Cancelling scraping... Please wait.");
+        setScrapeMessage("Cancelling scraper process...")
         if (eventSource) {
-          eventSource.close();
-          setEventSource(null);
+          eventSource.close()
+          setEventSource(null)
         }
         setTimeout(() => {
-          setScrapeLoading(false);
-          setScrapeProgress({ current: 0, total: 0, currentScholarship: "" });
-          setScrapeMessage("Scraping cancelled by user");
-          fetchScholarships(); // Refresh list to get current state
-          setTimeout(() => setScrapeMessage(""), 3000);
-        }, 1000);
+          setScrapeLoading(false)
+          setScrapeProgress({ current: 0, total: 0, currentScholarship: "" })
+          setScrapeMessage("Scraping cancelled by user")
+          fetchScholarships()
+          setTimeout(() => setScrapeMessage(""), 3000)
+        }, 1000)
       } else {
-        setScrapeMessage(`Cancel failed: ${result.message}`);
+        setScrapeMessage(`Cancel failed: ${result.message}`)
       }
     } catch (error) {
-      setScrapeMessage(`Cancel error: ${error.message}`);
+      setScrapeMessage(`Cancel error: ${error.message}`)
     }
-  };
+  }
 
-  // Scraping function with SSE progress tracking
   const handleScrapeScholarships = async () => {
-    setScrapeLoading(true);
-    setScrapeMessage("Starting to scrape scholarships...");
-    setScrapeProgress({ current: 0, total: 0, currentScholarship: "" });
+    setScrapeLoading(true)
+    setScrapeMessage("Triggering scraper job...")
+    setScrapeProgress({ current: 0, total: 0, currentScholarship: "" })
 
     try {
-      const response = await fetch(
-        "/api/scholarships/scrape-scholarships",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        }
-      );
+      const response = await fetch("/api/scholarships/scrape-scholarships", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
+        },
+      })
 
       if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+        throw new Error(`HTTP error! status: ${response.status}`)
       }
 
-      const result = await response.json();
+      const result = await response.json()
 
       if (result.success) {
-        setScrapeMessage("Scraping started. Monitoring progress...");
+        setScrapeMessage("Scraper job initiated. Monitoring SSE stream...")
 
-        const sseUrl = `/api/scholarships/scraping-progress`;
-        const es = new EventSource(sseUrl);
-
-        es.onopen = () => {
-          console.log("✅ SSE connection opened");
-        };
+        const sseUrl = `/api/scholarships/scraping-progress`
+        const es = new EventSource(sseUrl)
 
         es.onmessage = (event) => {
-          const progress = JSON.parse(event.data);
-          setScrapeProgress(progress);
+          const progress = JSON.parse(event.data)
+          setScrapeProgress(progress)
 
           if (progress.isRunning) {
             setScrapeMessage(
-              `Scraping ${progress.current}/${progress.total} scholarships...`
-            );
+              `Processing ${progress.current}/${progress.total} scholarships...`
+            )
           } else if (progress.current > 0) {
-            // Scraping complete
             setScrapeMessage(
-              `✅ Scraping completed! Processed ${progress.current}/${progress.total} scholarships`
-            );
-            setScrapeLoading(false);
-            es.close();
-            setEventSource(null);
+              `Extraction completed. Processed ${progress.current}/${progress.total} grants.`
+            )
+            setScrapeLoading(false)
+            es.close()
+            setEventSource(null)
 
             setTimeout(() => {
-              fetchScholarships();
-              // Refetch scraping stats after completion
+              fetchScholarships()
               fetch("/api/scholarships/scraping-stats", {
                 headers: {
                   Authorization: `Bearer ${localStorage.getItem("token")}`,
@@ -376,42 +336,39 @@ const ScholarshipManagement = () => {
                 .then((res) => res.json())
                 .then((data) => {
                   if (data.success && data.data) {
-                    setScrapingStats(data.data);
+                    setScrapingStats(data.data)
                   }
                 })
                 .catch((error) =>
                   console.error("Error refetching scraping stats:", error)
-                );
-            }, 1000);
+                )
+            }, 1000)
 
-            setTimeout(() => setScrapeMessage(""), 5000);
+            setTimeout(() => setScrapeMessage(""), 5000)
           }
-        };
+        }
 
-        es.onerror = (error) => {
-          es.close();
-          setEventSource(null);
-          setScrapeLoading(false);
-          setScrapeMessage(
-            "⚠️ Connection error. Scraping may still be running. Refresh."
-          );
+        es.onerror = () => {
+          es.close()
+          setEventSource(null)
+          setScrapeLoading(false)
+          setScrapeMessage("Stream connection closed. Refresh to inspect updated records.")
           setTimeout(() => {
-            setScrapeMessage("");
-            fetchScholarships();
-          }, 5000);
-        };
+            setScrapeMessage("")
+            fetchScholarships()
+          }, 5000)
+        }
 
-        setEventSource(es);
+        setEventSource(es)
       } else {
-        setScrapeMessage(`Scraping failed: ${result.message}`);
-        setScrapeLoading(false);
+        setScrapeMessage(`Scraping failed: ${result.message}`)
+        setScrapeLoading(false)
       }
     } catch (error) {
-      console.error("Scraping error:", error);
-      setScrapeMessage(`Scraping failed: ${error.message}`);
-      setScrapeLoading(false);
+      setScrapeMessage(`Scraping error: ${error.message}`)
+      setScrapeLoading(false)
     }
-  };
+  }
 
   const resetForm = () => {
     setFormData({
@@ -429,72 +386,67 @@ const ScholarshipManagement = () => {
       },
       status: "active",
       eligibleCourses: "",
-    });
-    setEditingScholarship(null);
-    setShowForm(false);
-    setMessage("");
-  };
+    })
+    setEditingScholarship(null)
+    setShowForm(false)
+    setMessage("")
+  }
 
   useEffect(() => {
     const handleEscKey = (event) => {
       if (event.key === "Escape" && showForm) {
-        resetForm();
+        resetForm()
       }
-    };
+    }
 
-    document.addEventListener("keydown", handleEscKey);
+    document.addEventListener("keydown", handleEscKey)
     return () => {
-      document.removeEventListener("keydown", handleEscKey);
-    };
-  }, [showForm]);
+      document.removeEventListener("keydown", handleEscKey)
+    }
+  }, [showForm])
 
   const handleInputChange = (e) => {
-    const { name, value } = e.target;
+    const { name, value } = e.target
 
     if (name.includes(".")) {
-      const [parent, child] = name.split(".");
+      const [parent, child] = name.split(".")
       setFormData((prev) => ({
         ...prev,
         [parent]: {
           ...prev[parent],
           [child]: value,
         },
-      }));
+      }))
     } else {
       setFormData((prev) => ({
         ...prev,
         [name]: value,
-      }));
+      }))
     }
-  };
+  }
 
   const parseStringToArray = (value) => {
-    if (typeof value !== "string") return [];
+    if (typeof value !== "string") return []
     return value
       .split(",")
       .map((item) => item.trim())
-      .filter((item) => item);
-  };
+      .filter((item) => item)
+  }
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    setMessage("");
+    e.preventDefault()
+    setLoading(true)
+    setMessage("")
 
     const scholarshipData = {
       ...formData,
-      // Process comma-separated strings into arrays
       requirements: {
         ...formData.requirements,
         minGPA: Number.parseFloat(formData.requirements.minGPA) || 0,
         majors: parseStringToArray(formData.requirements.majors),
       },
       eligibleCourses: parseStringToArray(formData.eligibleCourses),
-
-      // Handle study levels
-      studyLevels: Array.isArray(formData.studyLevels)
-        ? formData.studyLevels
-        : [],
+      studyLevels: Array.isArray(formData.studyLevels) ? formData.studyLevels : [],
       studyLevel: Array.isArray(formData.studyLevels)
         ? formData.studyLevels.includes("degree")
           ? "degree"
@@ -502,27 +454,25 @@ const ScholarshipManagement = () => {
           ? "diploma"
           : null
         : null,
-    };
+    }
 
     if (!editingScholarship) {
-      setMessage("Error: No scholarship selected for editing");
-      setLoading(false);
-      return;
+      setMessage("Error: No scholarship selected for editing")
+      setLoading(false)
+      return
     }
 
-    const result = await updateScholarship(
-      editingScholarship._id,
-      scholarshipData
-    );
+    const sId = editingScholarship._id || editingScholarship.id
+    const result = await updateScholarship(sId, scholarshipData)
 
     if (result.success) {
-      setMessage("Scholarship updated successfully! ✅");
-      resetForm();
+      setMessage("Scholarship updated successfully.")
+      resetForm()
     } else {
-      setMessage(result.message);
+      setMessage(result.message)
     }
-    setLoading(false);
-  };
+    setLoading(false)
+  }
 
   const handleEdit = (scholarship) => {
     setFormData({
@@ -530,9 +480,7 @@ const ScholarshipManagement = () => {
       deadline: scholarship.deadline
         ? new Date(scholarship.deadline).toISOString().split("T")[0]
         : "",
-      studyLevels: Array.isArray(scholarship.studyLevels)
-        ? scholarship.studyLevels
-        : [],
+      studyLevels: Array.isArray(scholarship.studyLevels) ? scholarship.studyLevels : [],
       requirements: {
         minGPA: scholarship.requirements?.minGPA?.toString() || "",
         majors: (scholarship.requirements?.majors || []).join(", "),
@@ -540,1265 +488,515 @@ const ScholarshipManagement = () => {
       provider: {
         name: scholarship.provider?.name || "",
         contact: scholarship.contactEmail || "",
-        website: scholarship.provider?.website || "",
+        website: scholarship.provider?.website || scholarship.sourceUrl || "",
       },
       status: scholarship.status || "active",
       eligibleCourses: (scholarship.eligibleCourses || []).join(", "),
-    });
-    setEditingScholarship(scholarship);
-    setShowForm(true);
-    window.scrollTo({ top: 0, behavior: "smooth" }); // Scroll up to form
-  };
+    })
+    setEditingScholarship(scholarship)
+    setShowForm(true)
+    window.scrollTo({ top: 0, behavior: "smooth" })
+  }
 
   const toggleStudyLevel = (level) => {
     setFormData((prev) => {
-      const current = new Set(prev.studyLevels || []);
-      if (current.has(level)) current.delete(level);
-      else current.add(level);
-      return { ...prev, studyLevels: Array.from(current) };
-    });
-  };
+      const current = new Set(prev.studyLevels || [])
+      if (current.has(level)) current.delete(level)
+      else current.add(level)
+      return { ...prev, studyLevels: Array.from(current) }
+    })
+  }
 
   const handleDelete = (scholarshipId) => {
-    setScholarshipToDelete(scholarshipId);
-    setShowDeleteModal(true);
-  };
+    setScholarshipToDelete(scholarshipId)
+    setShowDeleteModal(true)
+  }
 
   const confirmDelete = async () => {
-    if (!scholarshipToDelete) return;
-    const result = await deleteScholarship(scholarshipToDelete);
+    if (!scholarshipToDelete) return
+    const result = await deleteScholarship(scholarshipToDelete)
     if (result.success) {
-      setMessage("Scholarship deleted successfully! 🗑️");
-      setTimeout(() => setMessage(""), 3000);
+      setMessage("Scholarship removed from database.")
+      setTimeout(() => setMessage(""), 3000)
     } else {
-      setMessage(result.message);
+      setMessage(result.message)
     }
-    setShowDeleteModal(false);
-    setScholarshipToDelete(null);
-  };
+    setShowDeleteModal(false)
+    setScholarshipToDelete(null)
+  }
 
   const cancelDelete = () => {
-    setShowDeleteModal(false);
-    setScholarshipToDelete(null);
-  };
+    setShowDeleteModal(false)
+    setScholarshipToDelete(null)
+  }
 
   const formatDate = (dateString) => {
     return new Date(dateString).toLocaleDateString("en-US", {
       year: "numeric",
       month: "short",
       day: "numeric",
-    });
-  };
+    })
+  }
 
-  const filteredCounts = getFilteredCounts(); // Calculate counts once
+  const filteredCounts = getFilteredCounts()
 
-  // Filtered and Searchable List
   const filteredScholarships = (scholarships || []).filter((scholarship) => {
     const matchesSearch =
       scholarship.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (scholarship.provider?.name || "")
-        .toLowerCase()
-        .includes(searchTerm.toLowerCase());
+      (scholarship.provider?.name || "").toLowerCase().includes(searchTerm.toLowerCase())
 
-    const currentStatus = computeDisplayStatus(scholarship);
-
-    const matchesFilter =
-      filterStatus === "all" || currentStatus === filterStatus;
+    const currentStatus = computeDisplayStatus(scholarship)
+    const matchesFilter = filterStatus === "all" || currentStatus === filterStatus
 
     if (filterStatus === "missing-study-level") {
-      return matchesSearch && currentStatus === "missing-study-level";
-    } else if (filterStatus === "inactive") {
-      // 'inactive' filter button displays scholarships whose status is 'inactive' or 'expired'
-      return (
-        matchesSearch &&
-        (currentStatus === "inactive" || currentStatus === "expired")
-      );
+      return matchesSearch && currentStatus === "missing-study-level"
+    }
+    if (filterStatus === "inactive") {
+      return matchesSearch && (currentStatus === "inactive" || currentStatus === "expired")
     }
 
-    return matchesSearch && matchesFilter;
-  });
+    return matchesSearch && matchesFilter
+  })
 
-  // Action Bar for AdminLayout
+  const getStatusBadge = (displayStatus) => {
+    switch (displayStatus) {
+      case "active":
+        return "bg-success-50 text-success-700 border-success-200"
+      case "expired":
+        return "bg-neutral-100 text-neutral-600 border-neutral-300"
+      case "missing-study-level":
+        return "bg-warning-50 text-warning-700 border-warning-200"
+      default:
+        return "bg-danger-50 text-danger-700 border-danger-200"
+    }
+  }
+
   const headerActions = (
-    <div className="header-actions-container">
-      {/* Scraping Progress and Buttons */}
-      <div className="scrape-control-group">
-        <button
-          onClick={handleScrapeScholarships}
-          disabled={scrapeLoading}
-          className={`btn-scrape ${scrapeLoading ? "btn-scrape-loading" : ""}`}
-        >
-          {scrapeLoading ? "Scraping..." : "Scrape Scholarships"}
-        </button>
-        {scrapeLoading && (
-          <button onClick={handleCancelScraping} className="btn-cancel-scrape">
-            Cancel
-          </button>
+    <div className="flex items-center gap-2">
+      <button
+        onClick={handleScrapeScholarships}
+        disabled={scrapeLoading}
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-neutral-900 text-white hover:bg-neutral-800 text-xs font-semibold shadow-2xs transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-1 focus-visible:ring-primary-500"
+      >
+        {scrapeLoading ? (
+          <>
+            <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.75} />
+            <span>Scraping...</span>
+          </>
+        ) : (
+          <>
+            <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.75} />
+            <span>Scrape Portals</span>
+          </>
         )}
-      </div>
+      </button>
 
       {scrapeLoading && (
-        <div className="scrape-progress-panel">
-          {scrapeProgress.total > 0 ? (
-            <>
-              <div className="progress-header">
-                <span className="progress-count">
-                  {scrapeProgress.current}/{scrapeProgress.total}
-                </span>
-                <span className="progress-percent">
-                  {scrapeProgress.total > 0
-                    ? Math.round(
-                        (scrapeProgress.current / scrapeProgress.total) * 100
-                      )
-                    : 0}
-                  %
-                </span>
-              </div>
-              <div className="progress-bar-track">
-                <div
-                  className="progress-bar-fill"
-                  style={{
-                    width: `${
-                      scrapeProgress.total > 0
-                        ? (scrapeProgress.current / scrapeProgress.total) * 100
-                        : 0
-                    }%`,
-                  }}
-                />
-              </div>
-              {scrapeProgress.currentScholarship && (
-                <div className="current-scrape-title">
-                  <HiOutlineDocumentText className="w-5 h-5 inline text-blue-600" />
-                  <span style={{ marginLeft: "0.5rem" }}>
-                    {scrapeProgress.currentScholarship}
-                  </span>
-                </div>
-              )}
-            </>
-          ) : (
-            <div className="progress-initializing">
-              <div className="progress-spinner" />
-              <span>
-                {scrapeProgress.currentScholarship || "Initializing scraper..."}
-              </span>
-              <span className="progress-info">
-                This may take a few minutes. Please be patient...
-              </span>
-            </div>
-          )}
-        </div>
+        <button
+          onClick={handleCancelScraping}
+          className="px-2.5 py-1.5 rounded-md bg-danger-50 text-danger-700 border border-danger-200 hover:bg-danger-100 text-xs font-semibold cursor-pointer"
+        >
+          Cancel
+        </button>
       )}
     </div>
-  );
+  )
 
-  // Filter buttons data (using the pre-calculated counts)
   const filterButtons = [
-    { status: "all", label: "All", count: filteredCounts.all },
+    { status: "all", label: "All Records", count: filteredCounts.all },
     { status: "active", label: "Active", count: filteredCounts.active },
-    {
-      status: "inactive",
-      label: "Inactive/Expired",
-      count: filteredCounts.inactiveTotal,
-    },
-    {
-      status: "missing-study-level",
-      label: "Missing Study Level",
-      count: filteredCounts.missingStudyLevel,
-    },
-  ];
+    { status: "inactive", label: "Inactive/Expired", count: filteredCounts.inactiveTotal },
+    { status: "missing-study-level", label: "Missing Study Level", count: filteredCounts.missingStudyLevel },
+  ]
+
+  const displayStats = getDisplayStats()
 
   return (
     <AdminLayout title="Scholarship Management" headerActions={headerActions}>
-      {/* Scraping Statistics Cards - UPDATED TO ICON BOX STYLE */}
-      {getDisplayStats() ? (
-        <div className="stats-grid">
-          {/* All-Time Scholarships */}
-          <div className="stat-card">
-            <div
-              className="icon-box"
-              style={{ backgroundColor: "#eff6ff", color: "#2563eb" }}
-            >
-              <HiOutlineDocumentText className="icon-size" />
+      <div className="space-y-4">
+        
+        {/* Scraper SSE Progress Banner */}
+        {scrapeLoading && (
+          <div className="p-3.5 rounded-lg bg-neutral-900 text-white border border-neutral-800 space-y-2">
+            <div className="flex items-center justify-between text-2xs font-semibold">
+              <span className="text-neutral-300 font-mono">
+                {scrapeProgress.total > 0
+                  ? `Processing ${scrapeProgress.current} of ${scrapeProgress.total}`
+                  : "Initializing Scraper Worker..."}
+              </span>
+              <span className="text-primary-400 font-mono">
+                {scrapeProgress.total > 0
+                  ? `${Math.round((scrapeProgress.current / scrapeProgress.total) * 100)}%`
+                  : "Connecting..."}
+              </span>
             </div>
-            <div className="stat-info">
-              <div className="stat-label">Total Scholarships</div>
-              <div className="stat-value">{scholarships.length}</div>
-            </div>
-          </div>
-
-          {/* Successful Extractions */}
-          <div className="stat-card">
-            <div
-              className="icon-box"
-              style={{ backgroundColor: "#ecfdf5", color: "#059669" }}
-            >
-              <HiOutlineCheckCircle className="icon-size" />
-            </div>
-            <div className="stat-info">
-              <div className="stat-label">Successful</div>
-              <div className="stat-value">{getDisplayStats().successCount}</div>
-            </div>
-            {getDisplayStats().isLive && <div className="live-badge">Live</div>}
-          </div>
-
-          {/* Failed Extractions */}
-          <div className="stat-card">
-            <div
-              className="icon-box"
-              style={{ backgroundColor: "#fef2f2", color: "#dc2626" }}
-            >
-              <HiOutlineXCircle className="icon-size" />
-            </div>
-            <div className="stat-info">
-              <div className="stat-label">Failed</div>
-              <div className="stat-value">{getDisplayStats().failedCount}</div>
-            </div>
-            {getDisplayStats().isLive && <div className="live-badge">Live</div>}
-          </div>
-
-          {/* Success Rate */}
-          <div className="stat-card">
-            <div
-              className="icon-box"
-              style={{ backgroundColor: "#f3e8ff", color: "#9333ea" }}
-            >
-              <HiOutlineChartBarSquare className="icon-size" />
-            </div>
-            <div className="stat-info">
-              <div className="stat-label">Success Rate</div>
-              <div className="stat-value">
-                {getDisplayStats().successRate.toFixed(0)}%
-              </div>
-            </div>
-            {getDisplayStats().isLive && <div className="live-badge">Live</div>}
-          </div>
-
-          {/* Scraping Duration */}
-          <div className="stat-card">
-            <div
-              className="icon-box"
-              style={{ backgroundColor: "#fffbeb", color: "#d97706" }}
-            >
-              <HiOutlineClock className="icon-size" />
-            </div>
-            <div className="stat-info">
-              <div className="stat-label">Duration</div>
-              <div className="stat-value">
-                {formatDuration(getDisplayStats().duration)}
-              </div>
-            </div>
-            {getDisplayStats().isLive && <div className="live-badge">Live</div>}
-          </div>
-
-          {/* Last Successful Scrape */}
-          {lastSuccessfulScrape && (
-            <div className="stat-card">
+            <div className="h-1.5 bg-neutral-800 rounded-full overflow-hidden">
               <div
-                className="icon-box"
-                style={{ backgroundColor: "#e0e7ff", color: "#4f46e5" }}
-              >
-                <HiOutlineCalendar className="icon-size" />
-              </div>
-              <div className="stat-info">
-                <div className="stat-label">Last Scrape</div>
-                <div className="stat-value" style={{ fontSize: "1.1rem" }}>
-                  {formatLastScrapeTime(lastSuccessfulScrape)}
-                </div>
-              </div>
+                className="h-full bg-primary-500 transition-all duration-200"
+                style={{
+                  width: `${
+                    scrapeProgress.total > 0
+                      ? (scrapeProgress.current / scrapeProgress.total) * 100
+                      : 10
+                  }%`,
+                }}
+              />
             </div>
-          )}
-        </div>
-      ) : (
-        <div className="no-stats-placeholder">
-          <HiOutlineChartBarSquare
-            className="w-12 h-12 text-gray-400"
-            style={{ margin: "0 auto 0.5rem" }}
-          />
-          <p>No scraping data yet</p>
-          <span style={{ fontSize: "0.9rem", color: "#6b7280" }}>
-            Run your first scrape to see statistics
-          </span>
-        </div>
-      )}
+            {scrapeProgress.currentScholarship && (
+              <p className="text-3xs text-neutral-400 truncate">
+                Current: {scrapeProgress.currentScholarship}
+              </p>
+            )}
+          </div>
+        )}
 
-      {/* Search and Filters Section */}
-      <div className="control-panel">
-        <input
-          type="text"
-          placeholder="Search scholarships by title or provider..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          className="search-input"
-        />
+        {scrapeMessage && !scrapeLoading && (
+          <div className="p-2.5 rounded-md bg-primary-50 border border-primary-200 text-primary-800 text-xs flex items-center gap-2">
+            <Sparkles className="w-3.5 h-3.5 text-primary-600" strokeWidth={1.75} />
+            <span>{scrapeMessage}</span>
+          </div>
+        )}
 
-        <div className="filter-group">
-          {filterButtons.map((btn) => (
-            <button
-              key={btn.status}
-              onClick={() => setFilterStatus(btn.status)}
-              className={`filter-button ${
-                filterStatus === btn.status ? "active-filter" : ""
-              }`}
-            >
-              {btn.label} ({btn.count})
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Alerts */}
-      {message && (
-        <div
-          className="alert-message"
-          style={{
-            backgroundColor: message.includes("success")
-              ? "#d1fae5"
-              : "#fee2e2",
-            color: message.includes("success") ? "#065f46" : "#991b1b",
-          }}
-        >
-          {message}
-        </div>
-      )}
-
-      {/* Scholarship Form (Edit Only) */}
-      {showForm && editingScholarship && (
-        <div className="form-card">
-          <h3 className="form-title">Edit Scholarship</h3>
-          <form onSubmit={handleSubmit}>
-            {/* General Info */}
-            <h4 className="form-section-title">General Information</h4>
-            <div className="form-grid">
-              <div className="form-group span-2">
-                <label className="form-label">Title</label>
-                <input
-                  type="text"
-                  name="title"
-                  className="form-input"
-                  value={formData.title}
-                  onChange={handleInputChange}
-                  required
-                />
-              </div>
-              <div className="form-group">
-                <label className="form-label">Deadline</label>
-                <input
-                  type="date"
-                  name="deadline"
-                  className="form-input"
-                  value={formData.deadline}
-                  onChange={handleInputChange}
-                />
-              </div>
-              <div className="form-group">
-                <label className="form-label">Status</label>
-                <select
-                  name="status"
-                  className="form-input"
-                  value={formData.status}
-                  onChange={handleInputChange}
-                >
-                  <option value="active">Active</option>
-                  <option value="inactive">Inactive</option>
-                </select>
-              </div>
+        {/* Compact Scraper Metrics Bar */}
+        {displayStats && (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+            <div className="bg-white p-2.5 rounded-md border border-neutral-200 shadow-2xs">
+              <span className="text-3xs font-bold uppercase tracking-wider text-neutral-500 block">Total Database</span>
+              <span className="text-base font-bold font-mono text-neutral-900">{scholarships.length}</span>
             </div>
 
-            {/* Study Levels */}
-            <h4 className="form-section-title">Eligibility</h4>
-            <div className="form-grid study-levels-grid">
-              <div className="form-group">
-                <label className="form-label">Study Levels</label>
-                <div className="checkbox-group">
-                  {["diploma", "degree"].map((level) => (
-                    <label key={level} className="checkbox-label">
-                      <input
-                        type="checkbox"
-                        checked={(formData.studyLevels || []).includes(level)}
-                        onChange={() => toggleStudyLevel(level)}
-                      />
-                      {level.charAt(0).toUpperCase() + level.slice(1)}
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              <div className="form-group">
-                <label className="form-label">Minimum GPA</label>
-                <input
-                  type="number"
-                  name="requirements.minGPA"
-                  className="form-input"
-                  value={formData.requirements.minGPA}
-                  onChange={handleInputChange}
-                  min="0"
-                  max="4"
-                  step="0.01"
-                  placeholder="e.g. 3.0"
-                />
-              </div>
+            <div className="bg-white p-2.5 rounded-md border border-neutral-200 shadow-2xs">
+              <span className="text-3xs font-bold uppercase tracking-wider text-success-700 block">Extracted OK</span>
+              <span className="text-base font-bold font-mono text-neutral-900">{displayStats.successCount}</span>
             </div>
 
-            {/* Arrays (Comma Separated) */}
-            <div className="form-grid">
-              <div className="form-group span-2">
-                <label className="form-label">
-                  Eligible Courses/Fields (comma-separated)
-                </label>
-                <input
-                  type="text"
-                  name="eligibleCourses"
-                  className="form-input"
-                  value={formData.eligibleCourses}
-                  onChange={handleInputChange}
-                  placeholder="Engineering, Technology, Data Science, AI, Finance, Economics"
-                />
-              </div>
+            <div className="bg-white p-2.5 rounded-md border border-neutral-200 shadow-2xs">
+              <span className="text-3xs font-bold uppercase tracking-wider text-danger-700 block">Failed Parses</span>
+              <span className="text-base font-bold font-mono text-neutral-900">{displayStats.failedCount}</span>
             </div>
 
-            {/* Provider Information */}
-            <h4 className="form-section-title">Provider Information</h4>
-            <div className="form-grid">
-              <div className="form-group">
-                <label className="form-label">Provider Name</label>
-                <input
-                  type="text"
-                  name="provider.name"
-                  className="form-input"
-                  value={formData.provider.name}
-                  onChange={handleInputChange}
-                  required
-                />
-              </div>
-              <div className="form-group">
-                <label className="form-label">Contact Email</label>
-                <input
-                  type="email"
-                  name="provider.contact"
-                  className="form-input"
-                  value={formData.provider.contact}
-                  onChange={handleInputChange}
-                />
-              </div>
-              <div className="form-group span-2">
-                <label className="form-label">Website (Application URL)</label>
-                <div className="input-with-button">
-                  <input
-                    type="url"
-                    name="provider.website"
-                    className="form-input"
-                    value={formData.provider.website}
-                    onChange={handleInputChange}
-                    placeholder="https://example.com/apply"
-                  />
-                  <button
-                    type="button"
-                    className="btn-icon-append"
-                    title="Open link in new tab"
-                    onClick={() => {
-                      if (formData.provider.website) {
-                        window.open(
-                          formData.provider.website,
-                          "_blank",
-                          "noopener,noreferrer"
-                        );
-                      }
-                    }}
-                    disabled={!formData.provider.website}
-                  >
-                    <HiOutlineArrowTopRightOnSquare className="w-5 h-5" />
-                  </button>
-                </div>
-              </div>
+            <div className="bg-white p-2.5 rounded-md border border-neutral-200 shadow-2xs">
+              <span className="text-3xs font-bold uppercase tracking-wider text-primary-700 block">Extraction Rate</span>
+              <span className="text-base font-bold font-mono text-neutral-900">{displayStats.successRate.toFixed(0)}%</span>
             </div>
 
-            {/* Form Actions */}
-            <div className="form-actions">
-              <button type="submit" className="btn-primary" disabled={loading}>
-                {loading ? "Saving..." : "Update Scholarship"}
-              </button>
+            <div className="bg-white p-2.5 rounded-md border border-neutral-200 shadow-2xs">
+              <span className="text-3xs font-bold uppercase tracking-wider text-neutral-500 block">Job Duration</span>
+              <span className="text-base font-bold font-mono text-neutral-900">{formatDuration(displayStats.duration)}</span>
+            </div>
+
+            <div className="bg-white p-2.5 rounded-md border border-neutral-200 shadow-2xs">
+              <span className="text-3xs font-bold uppercase tracking-wider text-neutral-500 block">Last Sync</span>
+              <span className="text-xs font-semibold text-neutral-800 truncate block mt-0.5">
+                {lastSuccessfulScrape ? formatLastScrapeTime(lastSuccessfulScrape) : "N/A"}
+              </span>
+            </div>
+          </div>
+        )}
+
+        {/* Edit Form Drawer / Panel */}
+        {showForm && editingScholarship && (
+          <div className="bg-white rounded-lg border border-neutral-200 shadow-sm p-4 sm:p-5 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-neutral-200">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-900">
+                Edit Grant Listing
+              </h3>
               <button
                 type="button"
                 onClick={resetForm}
-                className="btn-secondary"
-                disabled={loading}
+                className="text-2xs font-medium text-neutral-500 hover:text-neutral-900"
               >
-                Cancel
+                Cancel Edit (Esc)
               </button>
             </div>
-          </form>
-        </div>
-      )}
 
-      {/* Scholarship List */}
-      <>
-        <ConfirmModal
-          open={showDeleteModal}
-          title="Delete Scholarship?"
-          message="Are you sure you want to delete this scholarship? This action cannot be undone."
-          confirmText="Delete"
-          cancelText="Cancel"
-          onConfirm={confirmDelete}
-          onCancel={cancelDelete}
-          danger
-        />
-        <div className="scholarship-list-grid">
-          {filteredScholarships.map((scholarship) => {
-            const displayStatus = computeDisplayStatus(scholarship);
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+                <div className="md:col-span-6 space-y-1">
+                  <label className="text-3xs font-bold uppercase tracking-wider text-neutral-700">Scholarship Title</label>
+                  <input
+                    type="text"
+                    name="title"
+                    value={formData.title}
+                    onChange={handleInputChange}
+                    required
+                    className="w-full px-2.5 py-1.5 rounded border border-neutral-300 bg-neutral-50 text-neutral-900 text-xs focus:bg-white focus:outline-none focus:border-primary-500"
+                  />
+                </div>
 
-            // Status Colors Configuration
-            const statusConfig = {
-              active: { bg: "#ecfdf5", text: "#047857", dot: "#10b981" }, // Emerald Green
-              inactive: { bg: "#fef2f2", text: "#b91c1c", dot: "#ef4444" }, // Red
-              "missing-study-level": {
-                bg: "#fffbeb",
-                text: "#b45309",
-                dot: "#f59e0b",
-              }, // Amber
-              expired: { bg: "#f3f4f6", text: "#374151", dot: "#9ca3af" }, // Gray
-            };
+                <div className="md:col-span-3 space-y-1">
+                  <label className="text-3xs font-bold uppercase tracking-wider text-neutral-700">Deadline</label>
+                  <input
+                    type="date"
+                    name="deadline"
+                    value={formData.deadline}
+                    onChange={handleInputChange}
+                    className="w-full px-2.5 py-1.5 rounded border border-neutral-300 bg-neutral-50 text-neutral-900 text-xs focus:bg-white focus:outline-none focus:border-primary-500"
+                  />
+                </div>
 
-            const statusStyle =
-              statusConfig[displayStatus] || statusConfig["inactive"];
-
-            return (
-              <div key={scholarship._id} className="scholarship-card">
-                {/* --- Card Header: Provider & Status --- */}
-                <div className="card-header">
-                  <span className="provider-label">
-                    {scholarship.provider?.name || "Unknown Provider"}
-                  </span>
-                  <div
-                    className="status-pill"
-                    style={{
-                      backgroundColor: statusStyle.bg,
-                      color: statusStyle.text,
-                    }}
+                <div className="md:col-span-3 space-y-1">
+                  <label className="text-3xs font-bold uppercase tracking-wider text-neutral-700">DB Status</label>
+                  <select
+                    name="status"
+                    value={formData.status}
+                    onChange={handleInputChange}
+                    className="w-full px-2.5 py-1.5 rounded border border-neutral-300 bg-neutral-50 text-neutral-900 text-xs focus:bg-white focus:outline-none focus:border-primary-500"
                   >
-                    <span
-                      className="status-dot"
-                      style={{ backgroundColor: statusStyle.dot }}
-                    />
-                    {displayStatus.replace(/-/g, " ")}
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                  </select>
+                </div>
+
+                <div className="md:col-span-4 space-y-1">
+                  <label className="text-3xs font-bold uppercase tracking-wider text-neutral-700">Provider Name</label>
+                  <input
+                    type="text"
+                    name="provider.name"
+                    value={formData.provider.name}
+                    onChange={handleInputChange}
+                    required
+                    className="w-full px-2.5 py-1.5 rounded border border-neutral-300 bg-neutral-50 text-neutral-900 text-xs focus:bg-white focus:outline-none focus:border-primary-500"
+                  />
+                </div>
+
+                <div className="md:col-span-4 space-y-1">
+                  <label className="text-3xs font-bold uppercase tracking-wider text-neutral-700">Application Website</label>
+                  <input
+                    type="url"
+                    name="provider.website"
+                    value={formData.provider.website}
+                    onChange={handleInputChange}
+                    placeholder="https://..."
+                    className="w-full px-2.5 py-1.5 rounded border border-neutral-300 bg-neutral-50 text-neutral-900 text-xs focus:bg-white focus:outline-none focus:border-primary-500"
+                  />
+                </div>
+
+                <div className="md:col-span-4 space-y-1">
+                  <label className="text-3xs font-bold uppercase tracking-wider text-neutral-700">Minimum CGPA</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    max="4"
+                    name="requirements.minGPA"
+                    value={formData.requirements.minGPA}
+                    onChange={handleInputChange}
+                    placeholder="3.30"
+                    className="w-full px-2.5 py-1.5 rounded border border-neutral-300 bg-neutral-50 text-neutral-900 text-xs font-mono focus:bg-white focus:outline-none focus:border-primary-500"
+                  />
+                </div>
+
+                <div className="md:col-span-6 space-y-1">
+                  <label className="text-3xs font-bold uppercase tracking-wider text-neutral-700">Study Levels</label>
+                  <div className="flex gap-3 pt-1">
+                    {["diploma", "degree"].map((lvl) => (
+                      <label key={lvl} className="inline-flex items-center gap-1.5 text-xs text-neutral-700 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={(formData.studyLevels || []).includes(lvl)}
+                          onChange={() => toggleStudyLevel(lvl)}
+                          className="rounded border-neutral-300 text-primary-600 focus:ring-primary-500"
+                        />
+                        <span>{lvl.charAt(0).toUpperCase() + lvl.slice(1)}</span>
+                      </label>
+                    ))}
                   </div>
                 </div>
 
-                {/* --- Card Body: Title --- */}
-                <div className="card-body">
-                  <h3 className="card-title" title={scholarship.title}>
-                    {scholarship.title}
-                  </h3>
-
-                  {/* --- Meta Tags Row --- */}
-                  <div className="meta-tags-container">
-                    <div className="meta-tag">
-                      <FaGraduationCap className="meta-icon" />
-                      <span>
-                        {Array.isArray(scholarship.studyLevels) &&
-                        scholarship.studyLevels.length > 0
-                          ? scholarship.studyLevels
-                              .map(
-                                (l) => l.charAt(0).toUpperCase() + l.slice(1)
-                              )
-                              .join(", ")
-                          : scholarship.studyLevel || "N/A"}
-                      </span>
-                    </div>
-
-                    <div className="meta-tag">
-                      <HiOutlineCalendar className="meta-icon" />
-                      <span>
-                        {scholarship.deadline
-                          ? formatDate(scholarship.deadline)
-                          : "No Deadline"}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* --- Card Footer: Actions --- */}
-                <div className="card-footer">
-                  <button
-                    onClick={() => handleEdit(scholarship)}
-                    className="action-btn edit-btn"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    onClick={() => handleDelete(scholarship._id)}
-                    className="action-btn delete-btn"
-                  >
-                    Delete
-                  </button>
+                <div className="md:col-span-6 space-y-1">
+                  <label className="text-3xs font-bold uppercase tracking-wider text-neutral-700">Eligible Fields (Comma-separated)</label>
+                  <input
+                    type="text"
+                    name="eligibleCourses"
+                    value={formData.eligibleCourses}
+                    onChange={handleInputChange}
+                    placeholder="Computer Science, Engineering, Finance"
+                    className="w-full px-2.5 py-1.5 rounded border border-neutral-300 bg-neutral-50 text-neutral-900 text-xs focus:bg-white focus:outline-none focus:border-primary-500"
+                  />
                 </div>
               </div>
-            );
-          })}
-          {filteredScholarships.length === 0 && (
-            <div className="empty-list-state">
-              No scholarships found. Use the "Scrape" button to populate the
-              list.
-            </div>
-          )}
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-neutral-200">
+                <button
+                  type="button"
+                  onClick={resetForm}
+                  className="px-3 py-1.5 rounded bg-neutral-100 text-neutral-700 hover:bg-neutral-200 text-xs font-medium cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="px-4 py-1.5 rounded bg-neutral-900 text-white hover:bg-neutral-800 text-xs font-semibold shadow-2xs cursor-pointer disabled:opacity-50"
+                >
+                  {loading ? "Saving Changes..." : "Save Changes"}
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+
+        {/* Filter and Search Bar */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="relative flex-1 max-w-sm">
+            <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-1/2 -translate-y-1/2" strokeWidth={1.75} />
+            <input
+              type="text"
+              placeholder="Search title or provider..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-8 pr-3 py-1.5 rounded-md border border-neutral-300 bg-white text-neutral-900 text-xs focus:outline-none focus:border-primary-500"
+            />
+          </div>
+
+          <div className="flex flex-wrap gap-1">
+            {filterButtons.map((btn) => (
+              <button
+                key={btn.status}
+                onClick={() => setFilterStatus(btn.status)}
+                className={`px-2.5 py-1 rounded-md text-2xs font-semibold border transition-colors cursor-pointer ${
+                  filterStatus === btn.status
+                    ? "bg-neutral-900 text-white border-neutral-900"
+                    : "bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-100"
+                }`}
+              >
+                {btn.label} ({btn.count})
+              </button>
+            ))}
+          </div>
         </div>
-      </>
 
-      <style jsx>{`
-        /* --- Stats Cards Grid --- */
-        .stats-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-          gap: 1.5rem;
-          margin-bottom: 2rem;
-        }
-
-        .stat-card {
-          background: white;
-          padding: 1.5rem;
-          border-radius: 16px;
-          border: 1px solid #e5e7eb;
-          box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
-          display: flex;
-          align-items: center;
-          gap: 1.25rem;
-          position: relative;
-          transition: transform 0.2s ease, box-shadow 0.2s ease;
-        }
-
-        .stat-card:hover {
-          transform: translateY(-2px);
-          box-shadow: 0 8px 16px rgba(0, 0, 0, 0.06);
-        }
-
-        .icon-box {
-          width: 56px;
-          height: 56px;
-          border-radius: 12px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          flex-shrink: 0;
-        }
-
-        .icon-size {
-          font-size: 1.75rem;
-          display: flex;
-        }
-
-        .stat-info {
-          flex: 1;
-        }
-
-        .stat-label {
-          color: #64748b;
-          font-size: 0.875rem;
-          font-weight: 600;
-          margin-bottom: 0.25rem;
-          text-transform: capitalize;
-        }
-
-        .stat-value {
-          color: #1e293b;
-          font-size: 1.875rem;
-          font-weight: 800;
-          line-height: 1.2;
-        }
-
-        .live-badge {
-          position: absolute;
-          top: 1rem;
-          right: 1rem;
-          font-size: 0.7rem;
-          background: #eff6ff;
-          color: #2563eb;
-          padding: 2px 8px;
-          border-radius: 10px;
-          font-weight: 700;
-          border: 1px solid #bfdbfe;
-          animation: pulse 2s infinite;
-        }
-
-        @keyframes pulse {
-          0% {
-            opacity: 0.6;
-          }
-          50% {
-            opacity: 1;
-          }
-          100% {
-            opacity: 0.6;
-          }
-        }
-
-        /* --- Layout & Utilities --- */
-        .control-panel {
-          display: flex;
-          gap: 1rem;
-          margin-bottom: 2rem;
-          flex-wrap: wrap;
-          align-items: center;
-        }
-
-        .search-input {
-          width: 100%;
-          max-width: 400px;
-          padding: 0.75rem 1rem;
-          border: 1px solid #d1d5db;
-          border-radius: 8px;
-          outline: none;
-          transition: all 0.2s;
-        }
-
-        .search-input:focus {
-          border-color: #2563eb;
-          box-shadow: 0 0 0 2px #bfdbfe;
-        }
-
-        .filter-group {
-          display: flex;
-          gap: 0.5rem;
-          flex-wrap: wrap;
-        }
-
-        .filter-button {
-          padding: 0.5rem 1rem;
-          border-radius: 8px;
-          border: 1px solid #e5e7eb;
-          background: white;
-          color: #374151;
-          font-weight: 600;
-          font-size: 0.9rem;
-          cursor: pointer;
-          transition: all 0.2s;
-        }
-
-        .filter-button:hover {
-          background: #f3f4f6;
-        }
-
-        .filter-button.active-filter {
-          background: #2563eb;
-          color: white;
-          border-color: #2563eb;
-        }
-
-        /* --- Alerts and Scraping Panel --- */
-        .alert-message {
-          padding: 0.75rem 1rem;
-          margin-bottom: 1rem;
-          border-radius: 8px;
-          font-weight: 600;
-          font-size: 0.95rem;
-          border: 1px solid;
-        }
-
-        .header-actions-container {
-          display: flex;
-          gap: 1rem;
-          flex-wrap: wrap;
-          align-items: center;
-          justify-content: flex-end;
-        }
-
-        .scrape-control-group {
-          display: flex;
-          gap: 0.5rem;
-        }
-
-        .btn-scrape,
-        .btn-cancel-scrape {
-          padding: 0.75rem 1rem;
-          border: none;
-          border-radius: 8px;
-          cursor: pointer;
-          font-weight: 600;
-          transition: all 0.2s;
-        }
-
-        .btn-scrape {
-          background: #f59e0b;
-          color: white;
-        }
-
-        .btn-scrape:hover {
-          background: #d97706;
-        }
-
-        .btn-scrape-loading {
-          background: #9ca3af !important;
-          cursor: not-allowed;
-        }
-
-        .btn-cancel-scrape {
-          background: #ef4444;
-          color: white;
-        }
-
-        .btn-cancel-scrape:hover {
-          background: #dc2626;
-        }
-
-        /* Scraping Progress Panel */
-        .scrape-progress-panel {
-          background: white;
-          padding: 1rem;
-          border-radius: 8px;
-          box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
-          min-width: 300px;
-          border: 2px solid #f59e0b;
-        }
-
-        .progress-header {
-          display: flex;
-          justify-content: space-between;
-          margin-bottom: 0.5rem;
-          font-size: 1rem;
-          color: #4b5563;
-        }
-
-        .progress-count,
-        .progress-percent {
-          font-weight: 700;
-          color: #f59e0b;
-        }
-
-        .progress-count {
-          color: #111827;
-        }
-
-        .progress-bar-track {
-          width: 100%;
-          height: 8px;
-          background: #e5e7eb;
-          border-radius: 4px;
-          overflow: hidden;
-        }
-
-        .progress-bar-fill {
-          height: 100%;
-          background: #f59e0b;
-          border-radius: 4px;
-          transition: width 0.3s ease;
-        }
-
-        .current-scrape-title {
-          margin-top: 0.5rem;
-          font-size: 0.85rem;
-          color: #6b7280;
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
-        }
-
-        .progress-initializing {
-          display: flex;
-          align-items: center;
-          gap: 0.75rem;
-          color: #6b7280;
-          font-size: 0.9rem;
-          padding: 0.5rem 0;
-        }
-
-        .progress-spinner {
-          width: 18px;
-          height: 18px;
-          border: 3px solid #f59e0b;
-          border-top-color: transparent;
-          border-radius: 50%;
-          animation: spin 1s linear infinite;
-        }
-
-        .progress-info {
-          font-size: 0.75rem;
-          color: #9ca3af;
-          font-style: italic;
-          display: block;
-          margin-top: 0.25rem;
-        }
-
-        @keyframes spin {
-          0% {
-            transform: rotate(0deg);
-          }
-          100% {
-            transform: rotate(360deg);
-          }
-        }
-
-        /* --- Form Styling --- */
-        .form-card {
-          background: white;
-          border: 1px solid #e5e7eb;
-          border-radius: 12px;
-          padding: 2rem;
-          margin-bottom: 2rem;
-          box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
-        }
-
-        .form-title {
-          margin-top: 0;
-          margin-bottom: 1.5rem;
-          font-size: 1.5rem;
-          font-weight: 700;
-          color: #111827;
-        }
-
-        .form-section-title {
-          margin-top: 1.5rem;
-          margin-bottom: 1rem;
-          font-size: 1.1rem;
-          font-weight: 700;
-          color: #1f2937;
-          border-bottom: 1px solid #f3f4f6;
-          padding-bottom: 0.5rem;
-        }
-
-        .form-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-          gap: 1.5rem;
-        }
-
-        .form-group {
-          margin-bottom: 0;
-        }
-
-        .form-group.span-2 {
-          grid-column: span 2;
-        }
-
-        @media (max-width: 640px) {
-          .form-group.span-2 {
-            grid-column: span 1;
-          }
-        }
-
-        .form-label {
-          display: block;
-          margin-bottom: 0.5rem;
-          font-weight: 600;
-          color: #111827;
-          font-size: 0.875rem;
-        }
-
-        .form-input {
-          width: 100%;
-          padding: 0.75rem 1rem;
-          border: 1px solid #d1d5db;
-          border-radius: 8px;
-          font-size: 1rem;
-          transition: all 0.2s ease;
-          background-color: white;
-        }
-
-        .form-input:focus {
-          border-color: #2563eb;
-          box-shadow: 0 0 0 3px #bfdbfe;
-          outline: none;
-        }
-
-        .checkbox-group {
-          display: flex;
-          gap: 1.5rem;
-          align-items: center;
-          font-size: 0.95rem;
-          color: #374151;
-        }
-
-        .checkbox-label {
-          display: flex;
-          align-items: center;
-          gap: 0.5rem;
-          cursor: pointer;
-        }
-
-        .form-actions {
-          margin-top: 2rem;
-          display: flex;
-          gap: 1rem;
-        }
-
-        .btn-primary,
-        .btn-secondary {
-          padding: 0.75rem 1.5rem;
-          border-radius: 8px;
-          font-weight: 600;
-          cursor: pointer;
-          transition: all 0.2s;
-        }
-
-        .btn-primary {
-          background: #2563eb;
-          color: white;
-          border: none;
-        }
-
-        .btn-primary:hover {
-          background: #1d4ed8;
-        }
-
-        .btn-secondary {
-          background: white;
-          color: #374151;
-          border: 1px solid #d1d5db;
-        }
-
-        .btn-secondary:hover {
-          background: #f9fafb;
-        }
-
-        /* --- New Scholarship Card Design --- */
-        .scholarship-list-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-          gap: 1.5rem;
-        }
-
-        .scholarship-card {
-          background: white;
-          border: 1px solid #e5e7eb;
-          border-radius: 12px;
-          display: flex;
-          flex-direction: column;
-          transition: all 0.2s ease-in-out;
-          position: relative;
-          overflow: hidden;
-        }
-
-        .scholarship-card:hover {
-          border-color: #d1d5db;
-          box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05),
-            0 4px 6px -2px rgba(0, 0, 0, 0.025);
-          transform: translateY(-2px);
-        }
-
-        /* Header Section */
-        .card-header {
-          padding: 1.25rem 1.25rem 0.75rem;
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-        }
-
-        .provider-label {
-          font-size: 0.7rem;
-          text-transform: uppercase;
-          letter-spacing: 0.05em;
-          font-weight: 700;
-          color: #6b7280; /* Cool Gray 500 */
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          max-width: 60%;
-        }
-
-        .status-pill {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          padding: 4px 10px;
-          border-radius: 9999px;
-          font-size: 0.7rem;
-          font-weight: 600;
-          text-transform: capitalize;
-        }
-
-        .status-dot {
-          width: 6px;
-          height: 6px;
-          border-radius: 50%;
-        }
-
-        /* Body Section */
-        .card-body {
-          padding: 0 1.25rem 1.25rem;
-          flex-grow: 1;
-        }
-
-        .card-title {
-          font-size: 1.125rem;
-          font-weight: 700;
-          color: #111827;
-          line-height: 1.4;
-          margin-bottom: 1rem;
-          display: -webkit-box;
-          -webkit-line-clamp: 2;
-          -webkit-box-orient: vertical;
-          overflow: hidden;
-        }
-
-        /* Meta Tags (Icons + Text) */
-        .meta-tags-container {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 0.75rem;
-        }
-
-        .meta-tag {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.5rem;
-          padding: 0.375rem 0.75rem;
-          background-color: #f9fafb;
-          border: 1px solid #f3f4f6;
-          border-radius: 8px;
-          font-size: 0.85rem;
-          color: #4b5563;
-          font-weight: 500;
-        }
-
-        .meta-icon {
-          color: #9ca3af;
-          font-size: 1rem;
-        }
-
-        /* Footer Section */
-        .card-footer {
-          margin-top: auto;
-          padding: 0.75rem 1.25rem;
-          background-color: #ffffff;
-          border-top: 1px solid #f3f4f6;
-          display: flex;
-          justify-content: flex-end;
-          align-items: center;
-          gap: 0.5rem;
-        }
-
-        .action-btn {
-          background: transparent;
-          border: none;
-          font-size: 0.875rem;
-          font-weight: 600;
-          cursor: pointer;
-          padding: 0.5rem 1rem;
-          border-radius: 6px;
-          transition: background 0.2s;
-        }
-
-        .edit-btn {
-          color: #2563eb; /* Blue 600 */
-        }
-
-        .edit-btn:hover {
-          background-color: #eff6ff; /* Blue 50 */
-        }
-
-        .delete-btn {
-          color: #ef4444; /* Red 500 */
-        }
-
-        .delete-btn:hover {
-          background-color: #fef2f2; /* Red 50 */
-        }
-
-        .empty-list-state {
-          grid-column: 1 / -1;
-          text-align: center;
-          padding: 3rem;
-          color: #6b7280;
-          font-size: 1rem;
-          background: #f9fafb;
-          border: 1px solid #e5e7eb;
-          border-radius: 10px;
-        }
-
-        .no-stats-placeholder {
-          background: white;
-          padding: 3rem 2rem;
-          border-radius: 12px;
-          border: 2px dashed #e5e7eb;
-          text-align: center;
-          margin-bottom: 2rem;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          color: #9ca3af;
-          font-weight: 600;
-        }
-
-        .no-stats-placeholder p {
-          margin: 0;
-          font-size: 1.1rem;
-          color: #6b7280;
-        }
-
-        /* Responsive adjustments */
-        @media (max-width: 640px) {
-          .control-panel {
-            flex-direction: column;
-            align-items: stretch;
-          }
-          .search-input {
-            max-width: 100%;
-          }
-          .form-card {
-            padding: 1rem;
-          }
-          .form-grid {
-            grid-template-columns: 1fr;
-            gap: 1rem;
-          }
-          .header-actions-container {
-            justify-content: space-between;
-            flex-direction: column;
-            align-items: stretch;
-          }
-          .scrape-control-group {
-            width: 100%;
-            justify-content: space-between;
-          }
-          .btn-scrape,
-          .btn-cancel-scrape {
-            flex: 1;
-          }
-          .scrape-progress-panel {
-            min-width: 100%;
-          }
-          .form-actions {
-            flex-direction: column;
-          }
-        }
-        /* --- Input Group with Button --- */
-        .input-with-button {
-          display: flex;
-          gap: 0.5rem;
-          align-items: stretch;
-        }
-
-        .input-with-button .form-input {
-          flex: 1; /* Input takes up remaining space */
-          border-top-right-radius: 0;
-          border-bottom-right-radius: 0;
-        }
-
-        .btn-icon-append {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          padding: 0 1rem;
-          background-color: #f3f4f6;
-          border: 1px solid #d1d5db;
-          border-left: none; /* Merge look with input */
-          border-top-right-radius: 8px;
-          border-bottom-right-radius: 8px;
-          color: #4b5563;
-          cursor: pointer;
-          transition: all 0.2s;
-        }
-
-        .btn-icon-append:hover:not(:disabled) {
-          background-color: #e5e7eb;
-          color: #2563eb;
-        }
-
-        .btn-icon-append:disabled {
-          opacity: 0.5;
-          cursor: not-allowed;
-          background-color: #f9fafb;
-        }
-      `}</style>
+        {/* Compact Admin Data Table */}
+        <div className="bg-white rounded-lg border border-neutral-200 shadow-2xs overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="bg-neutral-50 border-b border-neutral-200 text-3xs font-bold uppercase tracking-wider text-neutral-500">
+                  <th className="py-2 px-3">Grant Title & Provider</th>
+                  <th className="py-2 px-3">Study Level</th>
+                  <th className="py-2 px-3">Min GPA</th>
+                  <th className="py-2 px-3">Deadline</th>
+                  <th className="py-2 px-3">Status</th>
+                  <th className="py-2 px-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-neutral-200">
+                {filteredScholarships.map((scholarship) => {
+                  const sId = scholarship._id || scholarship.id
+                  const displayStatus = computeDisplayStatus(scholarship)
+                  const minGpa =
+                    typeof scholarship.requirements?.minGPA === "number"
+                      ? scholarship.requirements.minGPA
+                      : typeof scholarship.minGpa === "number"
+                      ? scholarship.minGpa
+                      : null
+
+                  const studyLevelText =
+                    Array.isArray(scholarship.studyLevels) && scholarship.studyLevels.length > 0
+                      ? scholarship.studyLevels
+                          .map((l) => l.charAt(0).toUpperCase() + l.slice(1))
+                          .join(", ")
+                      : scholarship.studyLevel
+                      ? scholarship.studyLevel.charAt(0).toUpperCase() + scholarship.studyLevel.slice(1)
+                      : "—"
+
+                  return (
+                    <tr key={sId} className="hover:bg-neutral-50/70 transition-colors">
+                      {/* Title & Provider */}
+                      <td className="py-2 px-3 max-w-xs">
+                        <div className="font-semibold text-neutral-900 truncate">
+                          {scholarship.title}
+                        </div>
+                        <div className="text-3xs text-neutral-500 truncate mt-0.5">
+                          {scholarship.provider?.name || "Unknown Provider"}
+                        </div>
+                      </td>
+
+                      {/* Study Level */}
+                      <td className="py-2 px-3 whitespace-nowrap text-neutral-700 text-2xs">
+                        {studyLevelText}
+                      </td>
+
+                      {/* GPA */}
+                      <td className="py-2 px-3 whitespace-nowrap font-mono text-2xs text-neutral-900">
+                        {minGpa ? minGpa.toFixed(2) : "—"}
+                      </td>
+
+                      {/* Deadline */}
+                      <td className="py-2 px-3 whitespace-nowrap text-3xs text-neutral-600 font-mono">
+                        {scholarship.deadline ? formatDate(scholarship.deadline) : "Ongoing"}
+                      </td>
+
+                      {/* Status */}
+                      <td className="py-2 px-3 whitespace-nowrap">
+                        <span className={`inline-flex px-2 py-0.5 rounded text-3xs font-bold border uppercase tracking-wider ${getStatusBadge(displayStatus)}`}>
+                          {displayStatus.replace(/-/g, " ")}
+                        </span>
+                      </td>
+
+                      {/* Actions */}
+                      <td className="py-2 px-3 whitespace-nowrap text-right">
+                        <div className="inline-flex items-center gap-1">
+                          {scholarship.provider?.website && (
+                            <a
+                              href={scholarship.provider.website}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="p-1 rounded text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 transition-colors"
+                              title="Open External URL"
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.75} />
+                            </a>
+                          )}
+
+                          <button
+                            onClick={() => handleEdit(scholarship)}
+                            className="p-1 rounded text-primary-600 hover:text-primary-700 hover:bg-primary-50 transition-colors cursor-pointer"
+                            title="Edit Record"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                          </button>
+
+                          <button
+                            onClick={() => handleDelete(sId)}
+                            className="p-1 rounded text-danger-600 hover:text-danger-700 hover:bg-danger-50 transition-colors cursor-pointer"
+                            title="Delete Record"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+
+                {filteredScholarships.length === 0 && (
+                  <tr>
+                    <td colSpan="6" className="py-8 text-center text-neutral-400 text-xs">
+                      No scholarships match the current filter or search criteria.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+      <ConfirmModal
+        open={showDeleteModal}
+        title="Delete Scholarship?"
+        message="Are you sure you want to permanently remove this scholarship from the database?"
+        confirmText="Delete Grant"
+        cancelText="Cancel"
+        onConfirm={confirmDelete}
+        onCancel={cancelDelete}
+        danger
+      />
     </AdminLayout>
-  );
-};
+  )
+}
 
-export default ScholarshipManagement;
+export default ScholarshipManagement

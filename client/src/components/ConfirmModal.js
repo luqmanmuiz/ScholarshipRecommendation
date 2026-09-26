@@ -1,106 +1,95 @@
-import React from "react";
+import React from "react"
+import { AlertTriangle, AlertCircle, X } from "lucide-react"
 
+/**
+ * Shared ConfirmModal Component
+ * Token-driven, context-neutral modal for confirmations and destructive actions.
+ */
 const ConfirmModal = ({
   open,
   title = "Are you sure?",
   message = "This action cannot be undone.",
-  confirmText = "Delete",
+  confirmText = "Confirm",
   cancelText = "Cancel",
   onConfirm,
   onCancel,
   danger = false,
   children,
 }) => {
-  if (!open) return null;
+  if (!open) return null
+
   return (
-    <div className="modal-overlay">
-      <div className="modal-content" role="dialog" aria-modal="true">
-        <h2 className="modal-title">{title}</h2>
-        <div className="modal-message">{message}</div>
-        {children}
-        <div className="modal-actions">
-          <button className="modal-btn" onClick={onCancel}>
-            {cancelText}
-          </button>
-          <button
-            className={`modal-btn ${danger ? "modal-btn-danger" : "modal-btn-primary"}`}
-            onClick={onConfirm}
-            autoFocus
+    <div 
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neutral-950/40 backdrop-blur-xs animate-in fade-in duration-150"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modal-title"
+    >
+      <div 
+        className="w-full max-w-md bg-neutral-50 rounded-xl border border-neutral-200 shadow-xl overflow-hidden p-5 sm:p-6 transition-all"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start gap-3.5">
+          <div 
+            className={`w-10 h-10 rounded-lg shrink-0 flex items-center justify-center border ${
+              danger 
+                ? "bg-danger-50 border-danger-200 text-danger-600" 
+                : "bg-primary-50 border-primary-200 text-primary-600"
+            }`}
           >
-            {confirmText}
-          </button>
+            {danger ? (
+              <AlertTriangle className="w-5 h-5" strokeWidth={1.75} />
+            ) : (
+              <AlertCircle className="w-5 h-5" strokeWidth={1.75} />
+            )}
+          </div>
+
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center justify-between gap-2">
+              <h2 id="modal-title" className="text-base font-bold text-neutral-900 tracking-tight">
+                {title}
+              </h2>
+              <button
+                onClick={onCancel}
+                className="w-6 h-6 rounded-md text-neutral-400 hover:text-neutral-700 hover:bg-neutral-200/60 flex items-center justify-center transition-colors cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-primary-500"
+                aria-label="Close dialog"
+              >
+                <X className="w-4 h-4" strokeWidth={1.75} />
+              </button>
+            </div>
+            
+            <div className="mt-1.5 text-sm text-neutral-600 leading-relaxed">
+              {message}
+            </div>
+
+            {children && <div className="mt-3">{children}</div>}
+
+            <div className="mt-5 flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={onCancel}
+                className="px-3.5 py-2 rounded-md text-xs sm:text-sm font-medium text-neutral-700 bg-neutral-100 border border-neutral-300 hover:bg-neutral-200 hover:text-neutral-900 transition-colors cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-primary-500"
+              >
+                {cancelText}
+              </button>
+              <button
+                type="button"
+                onClick={onConfirm}
+                autoFocus
+                className={`px-4 py-2 rounded-md text-xs sm:text-sm font-semibold transition-colors cursor-pointer shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
+                  danger
+                    ? "bg-danger-600 text-white hover:bg-danger-700 active:bg-danger-800 focus-visible:ring-danger-500"
+                    : "bg-primary-600 text-white hover:bg-primary-700 active:bg-primary-800 focus-visible:ring-primary-500"
+                }`}
+              >
+                {confirmText}
+              </button>
+            </div>
+          </div>
         </div>
       </div>
-      <style jsx>{`
-        .modal-overlay {
-          position: fixed;
-          top: 0;
-          left: 0;
-          width: 100vw;
-          height: 100vh;
-          background: rgba(31, 41, 55, 0.45);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          z-index: 1000;
-        }
-        .modal-content {
-          background: #fff;
-          border-radius: 12px;
-          box-shadow: 0 8px 32px rgba(0,0,0,0.18);
-          padding: 2rem 2.5rem 1.5rem 2.5rem;
-          min-width: 320px;
-          max-width: 90vw;
-          text-align: center;
-        }
-        .modal-title {
-          font-size: 1.25rem;
-          font-weight: 700;
-          margin-bottom: 0.75rem;
-          color: #1f2937;
-        }
-        .modal-message {
-          color: #6b7280;
-          font-size: 1rem;
-          margin-bottom: 1.5rem;
-        }
-        .modal-actions {
-          display: flex;
-          justify-content: center;
-          gap: 1rem;
-        }
-        .modal-btn {
-          padding: 0.65rem 1.5rem;
-          border-radius: 8px;
-          font-size: 1rem;
-          font-weight: 600;
-          border: none;
-          cursor: pointer;
-          background: #f3f4f6;
-          color: #374151;
-          transition: background 0.2s, color 0.2s;
-        }
-        .modal-btn:hover {
-          background: #e5e7eb;
-        }
-        .modal-btn-danger {
-          background: #fee2e2;
-          color: #dc2626;
-        }
-        .modal-btn-danger:hover {
-          background: #fecaca;
-          color: #b91c1c;
-        }
-        .modal-btn-primary {
-          background: #2563eb;
-          color: #fff;
-        }
-        .modal-btn-primary:hover {
-          background: #1d4ed8;
-        }
-      `}</style>
     </div>
-  );
-};
+  )
+}
 
-export default ConfirmModal;
+export default ConfirmModal

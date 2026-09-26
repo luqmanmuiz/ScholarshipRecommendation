@@ -1,11 +1,26 @@
-"use client"
 
 import { useState, useEffect } from "react"
 import { Link, Navigate } from "react-router-dom"
 import Header from "../components/Header"
 import { useAuth } from "../contexts/AuthContext"
-import { HiOutlineUser } from "react-icons/hi2"
+import {
+  User,
+  CheckCircle2,
+  AlertCircle,
+  Loader2,
+  FileText,
+  Sparkles,
+  ArrowRight,
+  GraduationCap,
+  Award,
+  Building,
+} from "lucide-react"
 
+/**
+ * Student-facing Profile Page
+ * Density: .density-comfortable
+ * Token-driven form layout with disciplined weights and clear feedback.
+ */
 const ProfilePage = () => {
   const { user, updateProfile, loading: authLoading } = useAuth()
   const [formData, setFormData] = useState({
@@ -28,29 +43,13 @@ const ProfilePage = () => {
 
   if (authLoading) {
     return (
-      <div className="loading-container">
-        <div className="spinner"></div>
-        <style jsx>{`
-          .loading-container {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            background: linear-gradient(180deg, #ffffff 0%, #f9fafb 100%);
-          }
-          .spinner {
-            width: 50px;
-            height: 50px;
-            border: 3px solid #e5e7eb;
-            border-top: 3px solid #2563eb;
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-          }
-          @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-          }
-        `}</style>
+      <div className="min-h-screen bg-neutral-50 flex flex-col items-center justify-center p-4">
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 className="w-8 h-8 text-primary-600 animate-spin" strokeWidth={1.5} />
+          <p className="text-xs font-medium text-neutral-500 tracking-wide uppercase">
+            Loading Profile
+          </p>
+        </div>
       </div>
     )
   }
@@ -74,9 +73,9 @@ const ProfilePage = () => {
 
     const result = await updateProfile(formData)
     if (result.success) {
-      setMessage("Profile updated successfully! ✅")
+      setMessage("Profile updated successfully.")
     } else {
-      setMessage(result.message)
+      setMessage(result.message || "Failed to update profile.")
     }
     setLoading(false)
   }
@@ -103,340 +102,160 @@ const ProfilePage = () => {
   ]
 
   return (
-    <div className="page-wrapper">
+    <div className="min-h-screen bg-neutral-50 flex flex-col font-sans density-comfortable text-neutral-900">
       <Header navItems={[{ to: "/", label: "Home" }]} />
 
-      <div className="container">
-        {/* Header Section */}
-        <div className="hero-section">
-          <div className="hero-badge">
-            <HiOutlineUser className="w-8 h-8 text-blue-600" />
-            <span className="hero-badge-text">Profile Settings</span>
-          </div>
-          <h1 className="hero-title">
-            Complete Your Profile
-          </h1>
-          <p className="hero-description">
-            Help us find the best scholarship matches by providing detailed information about your academic background.
-          </p>
-        </div>
-        {/* End Header Section */}
-
-        <div className="main-card">
-          {message && (
-            <div className="alert-message" style={{
-              backgroundColor: message.includes("success") ? "#f0fdf4" : "#fef2f2",
-              color: message.includes("success") ? "#166534" : "#991b1b",
-              border: `1px solid ${message.includes("success") ? "#bbf7d0" : "#fecaca"}`,
-            }}>
-              {message}
+      <main className="flex-1 py-10 sm:py-14">
+        <div className="max-w-2xl mx-auto px-4 sm:px-6">
+          
+          {/* Header Section */}
+          <div className="mb-8">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-50 border border-primary-200 text-primary-700 text-xs font-semibold mb-3">
+              <User className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <span>Academic Profile</span>
             </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="profile-form">
-            {/* GPA */}
-            <div className="form-group">
-              <label htmlFor="gpa" className="form-label">GPA (on a 4.0 scale)</label>
-              <input
-                id="gpa"
-                type="number"
-                name="gpa"
-                className="form-input"
-                value={formData.gpa}
-                onChange={handleInputChange}
-                min="0"
-                max="4"
-                step="0.01"
-                placeholder="e.g., 3.75"
-              />
-            </div>
-
-            {/* Major */}
-            <div className="form-group">
-              <label htmlFor="major" className="form-label">Major/Field of Study</label>
-              <select
-                id="major"
-                name="major"
-                className="form-input"
-                value={formData.major}
-                onChange={handleInputChange}
-              >
-                <option value="">Select your major</option>
-                {majors.map((major) => (
-                  <option key={major} value={major}>
-                    {major}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* University */}
-            <div className="form-group">
-              <label htmlFor="university" className="form-label">University/Institution</label>
-              <input
-                id="university"
-                type="text"
-                name="university"
-                className="form-input"
-                value={formData.university}
-                onChange={handleInputChange}
-                placeholder="e.g., Harvard University"
-              />
-            </div>
-
-            {/* Submit Button */}
-            <div className="form-group submit-group">
-              <button
-                type="submit"
-                className="btn-primary"
-                disabled={loading}
-                style={{
-                  opacity: loading ? 0.6 : 1,
-                }}
-              >
-                {loading ? "Updating Profile..." : "Update Profile"}
-              </button>
-            </div>
-          </form>
-
-          {/* Next Steps */}
-          <div className="next-steps-card">
-            <h3 className="next-steps-title">What's Next?</h3>
-            <p className="next-steps-description">
-              You're almost there! Use your completed profile to get instant matches.
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-neutral-900 tracking-tight">
+              Manage Your Academic Record
+            </h1>
+            <p className="mt-1.5 text-sm sm:text-base text-neutral-600 leading-relaxed">
+              Keep your CGPA and field of study updated so we can match you to new grant openings.
             </p>
-            <div className="next-steps-links">
-              <Link
-                to="/upload"
-                className="btn-secondary"
-              >
-                Upload Documents
-              </Link>
-              <Link
-                to={`/results/${user.id}`}
-                className="btn-primary"
-              >
-                View My Matches
-              </Link>
-            </div>
           </div>
+
+          {/* Main Card Container */}
+          <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
+            
+            {/* Status Alert */}
+            {message && (
+              <div
+                className={`p-4 border-b flex items-start gap-3 text-sm font-medium ${
+                  message.includes("success") || message.includes("successfully")
+                    ? "bg-success-50 border-success-200 text-success-800"
+                    : "bg-danger-50 border-danger-200 text-danger-800"
+                }`}
+              >
+                {message.includes("success") || message.includes("successfully") ? (
+                  <CheckCircle2 className="w-5 h-5 text-success-600 shrink-0 mt-0.5" strokeWidth={1.5} />
+                ) : (
+                  <AlertCircle className="w-5 h-5 text-danger-600 shrink-0 mt-0.5" strokeWidth={1.5} />
+                )}
+                <span className="flex-1">{message}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-5">
+              
+              {/* GPA */}
+              <div className="space-y-1.5">
+                <label htmlFor="gpa" className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-neutral-700">
+                  <Award className="w-4 h-4 text-primary-600" strokeWidth={1.5} />
+                  <span>Cumulative GPA (0.00 – 4.00 Scale)</span>
+                </label>
+                <input
+                  id="gpa"
+                  type="number"
+                  name="gpa"
+                  value={formData.gpa}
+                  onChange={handleInputChange}
+                  min="0"
+                  max="4"
+                  step="0.01"
+                  placeholder="3.80"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-neutral-300 bg-neutral-50 text-neutral-900 text-base font-mono font-bold focus:bg-white focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
+                />
+              </div>
+
+              {/* Major */}
+              <div className="space-y-1.5">
+                <label htmlFor="major" className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-neutral-700">
+                  <GraduationCap className="w-4 h-4 text-primary-600" strokeWidth={1.5} />
+                  <span>Major / Program of Study</span>
+                </label>
+                <select
+                  id="major"
+                  name="major"
+                  value={formData.major}
+                  onChange={handleInputChange}
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-neutral-300 bg-neutral-50 text-neutral-900 text-sm focus:bg-white focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
+                >
+                  <option value="">Select your major</option>
+                  {majors.map((major) => (
+                    <option key={major} value={major}>
+                      {major}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* University */}
+              <div className="space-y-1.5">
+                <label htmlFor="university" className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-neutral-700">
+                  <Building className="w-4 h-4 text-primary-600" strokeWidth={1.5} />
+                  <span>University / Institution</span>
+                </label>
+                <input
+                  id="university"
+                  type="text"
+                  name="university"
+                  value={formData.university}
+                  onChange={handleInputChange}
+                  placeholder="e.g. Universiti Malaya"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-neutral-300 bg-neutral-50 text-neutral-900 text-sm focus:bg-white focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
+                />
+              </div>
+
+              {/* Save Button */}
+              <div className="pt-3">
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-primary-600 text-white font-semibold text-sm shadow-xs hover:bg-primary-700 active:bg-primary-800 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                >
+                  {loading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.5} />
+                      <span>Saving Profile Changes...</span>
+                    </>
+                  ) : (
+                    <span>Save Academic Details</span>
+                  )}
+                </button>
+              </div>
+            </form>
+
+            {/* Next Steps Container */}
+            <div className="p-6 bg-neutral-50 border-t border-neutral-200 space-y-3">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-primary-600" strokeWidth={1.5} />
+                <h3 className="text-sm font-bold text-neutral-900">Next Actions</h3>
+              </div>
+              <p className="text-xs text-neutral-600">
+                You can re-upload your updated results slip or check your current live scholarship matches.
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                <Link
+                  to="/upload"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-white border border-neutral-300 text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-primary-500"
+                >
+                  <FileText className="w-3.5 h-3.5 text-neutral-500" strokeWidth={1.5} />
+                  <span>Upload Document</span>
+                </Link>
+
+                <Link
+                  to={`/results/${user.id || user._id}`}
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-primary-600 text-white hover:bg-primary-700 active:bg-primary-800 text-xs font-semibold shadow-xs transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                >
+                  <span>View Matches</span>
+                  <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
+                </Link>
+              </div>
+            </div>
+
+          </div>
+
         </div>
-      </div>
-
-      {/* --- Styles Block --- */}
-      <style jsx>{`
-        /* Global & Layout */
-        .page-wrapper {
-          min-height: 100vh;
-          background: linear-gradient(180deg, #ffffff 0%, #f9fafb 100%);
-          font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-        }
-        
-        .container {
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 3rem 2rem;
-        }
-
-        /* Header Section */
-        .hero-section {
-          text-align: center;
-          margin-bottom: 3rem;
-        }
-
-        .hero-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-            padding: 0.5rem 1rem;
-            background: #dbeafe;
-            border-radius: 9999px;
-            margin-bottom: 1.5rem;
-        }
-        
-        .hero-badge-icon {
-            font-size: 1rem;
-        }
-        
-        .hero-badge-text {
-            font-size: 0.875rem;
-            color: #1e40af;
-            font-weight: 600;
-        }
-
-        .hero-title {
-            font-size: 2.5rem;
-            font-weight: 800;
-            color: #111827;
-            margin-bottom: 1rem;
-            letter-spacing: -0.02em;
-        }
-
-        .hero-description {
-            font-size: 1.125rem;
-            color: #6b7280;
-            max-width: 42rem;
-            margin: 0 auto;
-            line-height: 1.75;
-        }
-
-        /* Main Card */
-        .main-card {
-            background: white;
-            border-radius: 16px;
-            border: 1px solid #e5e7eb;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
-            padding: 2.5rem;
-        }
-
-        /* Alerts */
-        .alert-message {
-            padding: 1rem 1.5rem;
-            margin-bottom: 2rem;
-            border-radius: 12px;
-            font-weight: 600;
-        }
-        
-        /* Form Styling */
-        .profile-form {
-            display: grid;
-            gap: 1.5rem;
-        }
-        
-        .form-group {
-            margin-bottom: 0;
-        }
-
-        .form-label {
-            display: block;
-            margin-bottom: 0.5rem;
-            font-weight: 600;
-            color: #111827;
-            font-size: 0.875rem;
-        }
-
-        .form-input {
-            width: 100%;
-            padding: 0.75rem 1rem;
-            border: 1px solid #e5e7eb;
-            border-radius: 8px;
-            font-size: 1rem;
-            transition: all 0.2s ease;
-            background-color: white;
-            box-shadow: 0 1px 2px rgba(0,0,0,0.02);
-        }
-
-        .form-input:focus {
-            outline: none;
-            border-color: #2563eb;
-            box-shadow: 0 0 0 3px #bfdbfe;
-        }
-
-        .form-input[type="number"]::-webkit-inner-spin-button,
-        .form-input[type="number"]::-webkit-outer-spin-button {
-            -webkit-appearance: none;
-            margin: 0;
-        }
-        
-        .form-input[type="number"] {
-            -moz-appearance: textfield;
-        }
-
-        .submit-group {
-            margin-top: 2rem;
-        }
-
-        /* Buttons */
-        .btn-primary {
-            width: 100%;
-            padding: 0.875rem;
-            background: #2563eb;
-            color: white;
-            border: none;
-            border-radius: 8px;
-            font-weight: 700;
-            cursor: pointer;
-            font-size: 1rem;
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            box-shadow: 0 4px 10px rgba(37, 99, 235, 0.2);
-            text-decoration: none; /* For links */
-            display: inline-block;
-            text-align: center;
-        }
-        
-        .btn-primary:not([disabled]):hover {
-            background: #1d4ed8;
-            transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.4);
-        }
-
-        /* Next Steps Card */
-        .next-steps-card {
-            margin-top: 2.5rem;
-            padding: 1.5rem;
-            background: #eff6ff; /* Light blue background */
-            border-radius: 12px;
-            border: 1px solid #bfdbfe;
-        }
-
-        .next-steps-title {
-            color: #1e40af;
-            margin-bottom: 1rem;
-            font-size: 1.25rem;
-            font-weight: 700;
-            border-bottom: 2px solid #bfdbfe;
-            padding-bottom: 0.5rem;
-        }
-        
-        .next-steps-description {
-            color: #1e40af;
-            margin-bottom: 1.5rem;
-            line-height: 1.7;
-        }
-        
-        .next-steps-links {
-            display: flex;
-            gap: 1rem;
-            flex-wrap: wrap;
-        }
-
-        .btn-secondary {
-            background-color: white;
-            color: #2563eb;
-            padding: 0.75rem 1.5rem;
-            border-radius: 8px;
-            text-decoration: none;
-            font-weight: 600;
-            border: 1px solid #2563eb;
-            transition: all 0.3s ease;
-            display: inline-block;
-            text-align: center;
-        }
-
-        .btn-secondary:hover {
-            background: #eef2ff;
-        }
-        
-        /* Media Queries */
-        @media (max-width: 768px) {
-            .container {
-                padding: 2rem 1rem;
-            }
-            .hero-title {
-                font-size: 2rem;
-            }
-            .main-card {
-                padding: 1.5rem;
-            }
-            .btn-primary, .btn-secondary {
-                width: 100%;
-                margin-top: 0.5rem;
-            }
-            .next-steps-links {
-                flex-direction: column;
-            }
-        }
-      `}</style>
+      </main>
     </div>
   )
 }
