@@ -7,6 +7,7 @@ import {
   LayoutDashboard, 
   GraduationCap, 
   FileSpreadsheet, 
+  Building2,
   LogOut 
 } from "lucide-react"
 
@@ -86,6 +87,11 @@ const AdminLayout = ({ children, title, headerActions }) => {
       path: "/admin/scholarships", 
       label: "Scholarships", 
       icon: GraduationCap 
+    },
+    { 
+      path: "/admin/institutions", 
+      label: "Institutions & Fallbacks", 
+      icon: Building2 
     },
     { 
       path: "/admin/reports", 

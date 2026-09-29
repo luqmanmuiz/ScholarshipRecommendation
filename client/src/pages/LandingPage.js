@@ -27,7 +27,7 @@ const LandingPage = () => {
       <main className="flex-1">
         {/* --- HERO SECTION (Asymmetric, Clean Editorial Rhythms) --- */}
         <section className="pt-12 pb-16 sm:pt-16 sm:pb-24 border-b border-neutral-200 bg-neutral-50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-7xl xl:max-w-[1600px] 2xl:max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
               
               {/* Left Column: Clear Value Proposition */}
@@ -38,11 +38,11 @@ const LandingPage = () => {
                 </div>
 
                 <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-neutral-900 tracking-tight leading-[1.15] text-balance">
-                  Stop parsing 40-page PDF criteria by hand.
+                  Stop guessing your scholarship eligibility.
                 </h1>
 
-                <p className="mt-5 text-base sm:text-lg text-neutral-600 leading-relaxed max-w-2xl font-normal">
-                  Upload your academic transcript once. We extract your CGPA, course, and semester credits to show exactly which scholarships you qualify for right now.
+                <p className="mt-5 text-base sm:text-lg text-neutral-600 leading-relaxed max-w-3xl font-normal">
+                  Answer 3 quick questions — your study level, latest CGPA or SPM result, and citizenship. Instantly see which active Malaysian scholarships you qualify for right now. Zero login required.
                 </p>
 
                 <div className="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
@@ -50,7 +50,7 @@ const LandingPage = () => {
                     to="/upload"
                     className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg bg-primary-600 text-white font-semibold text-base shadow-sm hover:bg-primary-700 active:bg-primary-800 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
                   >
-                    <span>Check Scholarship Eligibility</span>
+                    <span>Check Scholarship Eligibility (30 Seconds)</span>
                     <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
                   </Link>
 
@@ -141,8 +141,8 @@ const LandingPage = () => {
 
         {/* --- METHODOLOGY / HOW IT WORKS (Structured Linear Flow, Not 3-box Grid) --- */}
         <section id="methodology" className="py-16 sm:py-24 bg-white border-b border-neutral-200">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="max-w-2xl mb-12">
+          <div className="max-w-7xl xl:max-w-[1600px] 2xl:max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12">
+            <div className="max-w-3xl mb-12">
               <span className="text-xs font-bold uppercase tracking-wider text-primary-700">Methodology</span>
               <h2 className="mt-2 text-2xl sm:text-3xl font-bold text-neutral-900 tracking-tight">
                 How transcript matching works behind the scenes
@@ -162,7 +162,7 @@ const LandingPage = () => {
                   </div>
                   <div>
                     <h3 className="text-lg font-bold text-neutral-900">Upload your PDF Transcript</h3>
-                    <p className="mt-1 text-sm text-neutral-600 leading-relaxed max-w-xl">
+                    <p className="mt-1 text-sm text-neutral-600 leading-relaxed max-w-2xl">
                       Upload your official university academic summary or results slip. The file is processed strictly in memory to extract CGPA, academic level, faculty, and completed credit hours.
                     </p>
                   </div>
@@ -180,7 +180,7 @@ const LandingPage = () => {
                   </div>
                   <div>
                     <h3 className="text-lg font-bold text-neutral-900">Automated Criteria Comparison</h3>
-                    <p className="mt-1 text-sm text-neutral-600 leading-relaxed max-w-xl">
+                    <p className="mt-1 text-sm text-neutral-600 leading-relaxed max-w-2xl">
                       Each scholarship in our system has strict programmatic criteria: minimum CGPA thresholds, field restrictions, study levels (Diploma / Degree / Master), and citizenship constraints.
                     </p>
                   </div>
@@ -198,7 +198,7 @@ const LandingPage = () => {
                   </div>
                   <div>
                     <h3 className="text-lg font-bold text-neutral-900">Direct Application Links</h3>
-                    <p className="mt-1 text-sm text-neutral-600 leading-relaxed max-w-xl">
+                    <p className="mt-1 text-sm text-neutral-600 leading-relaxed max-w-2xl">
                       You receive a filtered list split into exact matches and alternative opportunities, with direct links to the official sponsor portal and clear application deadlines.
                     </p>
                   </div>
@@ -215,11 +215,11 @@ const LandingPage = () => {
 
         {/* --- ACTION CALLOUT (Quiet, Non-SaaS Banner) --- */}
         <section className="py-14 sm:py-16 bg-neutral-50">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center">
+          <div className="max-w-5xl xl:max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
             <h3 className="text-xl sm:text-2xl font-bold text-neutral-900 tracking-tight">
               Ready to find scholarships matching your current grades?
             </h3>
-            <p className="mt-2 text-sm sm:text-base text-neutral-600 max-w-lg mx-auto">
+            <p className="mt-2 text-sm sm:text-base text-neutral-600 max-w-xl mx-auto">
               No account creation or card required. Test your eligibility in under two minutes.
             </p>
             <div className="mt-6 flex justify-center">
@@ -237,7 +237,7 @@ const LandingPage = () => {
 
       {/* --- FOOTER --- */}
       <footer className="border-t border-neutral-200 bg-white py-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="max-w-7xl xl:max-w-[1600px] 2xl:max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2 text-neutral-900">
             <div className="w-6 h-6 rounded-md bg-primary-50 border border-primary-200 flex items-center justify-center text-primary-600">
               <GraduationCap className="w-3.5 h-3.5" strokeWidth={1.5} />

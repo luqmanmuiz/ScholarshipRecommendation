@@ -22,6 +22,7 @@ export interface StructuredCriteria {
   minGpa?: number | null;
   gpaScale: "4.0" | "10.0" | "100%" | "non-standard" | "none";
   rawGpaStatement?: string | null;
+  hasDeanListRequirement?: boolean;
   minAge?: number | null;
   maxAge?: number | null;
   nationality?: string[] | null;
@@ -39,6 +40,7 @@ export function parseRawCriteria(rawText: string | null | undefined): Structured
       hasHardCriteria: false,
       minGpa: null,
       gpaScale: "none",
+      hasDeanListRequirement: false,
       minAge: null,
       maxAge: null,
       nationality: null,
@@ -64,6 +66,7 @@ export function parseRawCriteria(rawText: string | null | undefined): Structured
   let minGpa: number | null = null;
   let gpaScale: StructuredCriteria["gpaScale"] = "none";
   let rawGpaStatement: string | null = null;
+  let hasDeanListRequirement = false;
   let minAge: number | null = null;
   let maxAge: number | null = null;
   let nationality: string[] | null = null;
@@ -74,16 +77,22 @@ export function parseRawCriteria(rawText: string | null | undefined): Structured
   const qualitativeTerms: string[] = [];
 
   // ==========================================
-  // 1. GPA & SCALE DETECTION
+  // 1. GPA, SCALE & ACADEMIC MERIT DETECTION
   // ==========================================
+
+  // Check for Dean's List / Anugerah Dekan requirement (Crack 1: Academic Honor Guard)
+  if (/(?:dean'?s\s*list|anugerah\s*dekan|senarai\s*dekan)/i.test(text)) {
+    hasDeanListRequirement = true;
+    qualitativeTerms.push("Dean's List / Anugerah Dekan Academic Excellence Verification");
+  }
 
   // Check for non-standard scales like 8/80 out of 10/100 (Indonesian / percentage scale)
   const nonStandardScaleMatch = text.match(
-    /(?:GPA|CGPA|score|grade)\s*(?:of\s*)?(\d+(?:\.\d+)?)\s*(?:\/\s*(\d+))?\s*out of\s*(\d+(?:\.\d+)?)\s*(?:\/\s*(\d+))?/i
+    /(?:GPA|CGPA|PNGK|HPNM|score|grade)\s*(?:of\s*)?(\d+(?:\.\d+)?)\s*(?:\/\s*(\d+))?\s*out of\s*(\d+(?:\.\d+)?)\s*(?:\/\s*(\d+))?/i
   );
 
   const outOfScaleMatch = text.match(
-    /(?:minimum\s*)?(?:GPA|CGPA)\s*(?:of\s*)?(\d+(?:\.\d+)?)\s*(?:out of|\/)\s*(\d+(?:\.\d+)?)/i
+    /(?:minimum|sekurang-kurangnya\s*)?(?:GPA|CGPA|PNGK|HPNM)\s*(?:of\s*|is\s*|adalah\s*)?(\d+(?:\.\d+)?)\s*(?:out of|\/)\s*(\d+(?:\.\d+)?)/i
   );
 
   if (nonStandardScaleMatch) {
@@ -116,9 +125,9 @@ export function parseRawCriteria(rawText: string | null | undefined): Structured
       minGpa = rawVal;
     }
   } else {
-    // Standard CGPA match (e.g. CGPA 3.50 Above, minimum CGPA of 3.0)
+    // Malaysian & Standard CGPA/PNGK/HPNM matching (e.g. "PNGK sekurang-kurangnya 3.00", "Minimum PNGK 3.50", "HPNM 3.20")
     const standardGpaMatch = text.match(
-      /(?:(?:C?GPA|PNGK)\s*(?:of\s*|is\s*|at\s*least\s*|minimum\s*)?(\d\.\d{1,2})|\b(\d\.\d{1,2})\s*(?:and\s*above|above|or\s*higher)?\s*(?:C?GPA|PNGK))/i
+      /(?:(?:C?GPA|PNGK|HPNM)\s*(?:of\s*|is\s*|at\s*least\s*|minimum\s*|sekurang-kurangnya\s*|setinggi\s*|:|adalah\s*)?(\d\.\d{1,2})|\b(\d\.\d{1,2})\s*(?:and\s*above|above|or\s*higher|ke\s*atas)?\s*(?:C?GPA|PNGK|HPNM))/i
     );
 
     if (standardGpaMatch) {
@@ -127,6 +136,17 @@ export function parseRawCriteria(rawText: string | null | undefined): Structured
         gpaScale = "4.0";
         minGpa = gpaNum;
         rawGpaStatement = standardGpaMatch[0].trim();
+      }
+    } else {
+      // UK Honours Degree Classifications (e.g. First Class Honours, Second Class Upper / 2:1)
+      if (/(?:first\s*class\s*hon(?:our)?s|kelas\s*pertama)/i.test(text)) {
+        minGpa = 3.67;
+        gpaScale = "4.0";
+        rawGpaStatement = "First Class Honours (Equiv. CGPA ≥ 3.67)";
+      } else if (/(?:second\s*class\s*(?:upper|\(?2:1\)?)|kelas\s*kedua\s*atas|2:1\s*honours)/i.test(text)) {
+        minGpa = 3.00;
+        gpaScale = "4.0";
+        rawGpaStatement = "Second Class Upper (2:1 / Equiv. CGPA ≥ 3.00)";
       }
     }
   }
@@ -157,14 +177,28 @@ export function parseRawCriteria(rawText: string | null | undefined): Structured
   }
 
   // ==========================================
-  // 3. INCOME & B40/M40 THRESHOLD DETECTION
+  // 3. INCOME & B40/M40 THRESHOLD DETECTION (Crack 1: Bilingual Extraction)
   // ==========================================
 
-  const incomeMatch = text.match(
-    /(?:household\s*income|gross\s*income|pendapatan|income)\s*(?:of\s*)?(?:RM|MYR)?\s*([\d,]+(?:\.\d{2})?)\s*(?:and\s*below|or\s*less|below|maximum)/i
+  // Pattern A: Qualifier BEFORE numeric value (e.g. "tidak melebihi RM4,850", "income below RM 4850", "earnings under RM4,850", "income ceiling RM5,000")
+  const qualifierBeforeMatch = text.match(
+    /(?:pendapatan(?:\s*isi\s*rumah)?|household\s*(?:income|earnings)|gross\s*income|family\s*income|gaji(?:\s*ibu\s*bapa|\s*kasar)?)\s*(?:of\s*)?(?:tidak\s*(?:melebihi|lebih)|kurang\s*daripada|di\s*bawah|bawah|below|under|less\s*than|not\s*(?:exceeding|more\s*than)|up\s*to|maximum|ceiling(?:\s*(?:of|is))?)\s*(?:RM|MYR)?\s*([\d,]+(?:\.\d{2})?)/i
   );
-  if (incomeMatch) {
-    const numericStr = incomeMatch[1].replace(/,/g, "");
+
+  // Pattern B: Qualifier AFTER numeric value (e.g. "household income of RM 5,000 and below", "RM4,850 sebulan ke bawah")
+  const qualifierAfterMatch = text.match(
+    /(?:pendapatan(?:\s*isi\s*rumah)?|household\s*(?:income|earnings)|gross\s*income|family\s*income)\s*(?:of\s*)?(?:RM|MYR)?\s*([\d,]+(?:\.\d{2})?)\s*(?:sebulan\s*)?(?:dan\s*ke\s*bawah|ke\s*bawah|tidak\s*melebihi|and\s*below|or\s*less|below|under|maximum)/i
+  );
+
+  // Pattern C: Compact prefix (e.g. "≤ RM 4,850" or "<= RM5000" or "ceiling: RM5,000")
+  const compactMatch = text.match(
+    /(?:income|pendapatan)[^\n\r\d]{1,30}(?:<=|≤|ceiling\s*:?)\s*(?:RM|MYR)?\s*([\d,]+(?:\.\d{2})?)/i
+  );
+
+  const matchedIncome = qualifierBeforeMatch || qualifierAfterMatch || compactMatch;
+
+  if (matchedIncome) {
+    const numericStr = matchedIncome[1].replace(/,/g, "");
     const parsedIncome = parseFloat(numericStr);
     if (!isNaN(parsedIncome) && parsedIncome > 0) {
       maxHouseholdIncome = parsedIncome;
@@ -175,6 +209,10 @@ export function parseRawCriteria(rawText: string | null | undefined): Structured
     b40M40Eligible = true;
   } else if (/\bB40\b/i.test(text)) {
     b40Required = true;
+    // DOSM Malaysian Standard B40 household income threshold fallback if no explicit amount given
+    if (!maxHouseholdIncome) {
+      maxHouseholdIncome = 4850;
+    }
   }
 
   // ==========================================

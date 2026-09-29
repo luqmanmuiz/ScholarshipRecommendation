@@ -10,6 +10,7 @@ import ResultsPage from "./pages/ResultsPage"
 import AdminLogin from "./pages/admin/AdminLogin"
 import AdminDashboard from "./pages/admin/AdminDashboard"
 import ScholarshipManagement from "./pages/admin/ScholarshipManagement"
+import InstitutionManagement from "./pages/admin/InstitutionManagement"
 import ReportsPage from "./pages/admin/ReportsPage"
 
 // Components
@@ -69,6 +70,14 @@ function App() {
                 element={
                   <ProtectedRoute adminOnly>
                     <ScholarshipManagement />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/institutions"
+                element={
+                  <ProtectedRoute adminOnly>
+                    <InstitutionManagement />
                   </ProtectedRoute>
                 }
               />

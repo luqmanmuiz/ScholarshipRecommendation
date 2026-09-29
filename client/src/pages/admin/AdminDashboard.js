@@ -14,6 +14,8 @@ import {
   Loader2,
   MousePointerClick,
   BookOpen,
+  AlertTriangle,
+  Building2,
 } from "lucide-react"
 
 /**
@@ -40,6 +42,7 @@ const AdminDashboard = () => {
   })
   const [recentActivity, setRecentActivity] = useState([])
   const [upcomingDeadlines, setUpcomingDeadlines] = useState([])
+  const [slaAlert, setSlaAlert] = useState(null)
   const [loading, setLoading] = useState(true)
 
   const tryParseDeadline = (value) => {
@@ -153,6 +156,26 @@ const AdminDashboard = () => {
 
         if (statsResponse.data.recentActivity) {
           setRecentActivity(statsResponse.data.recentActivity)
+        }
+
+        // Fetch Unresolved Institutions for SLA Alert
+        try {
+          const unresolvedRes = await axios.get("/api/admin/institutions/unresolved", config)
+          if (unresolvedRes.data && unresolvedRes.data.success) {
+            const list = unresolvedRes.data.unresolved || []
+            const critical = list.filter((u) => u.urgency === "CRITICAL")
+            const warning = list.filter((u) => u.urgency === "WARNING")
+            if (critical.length > 0 || warning.length > 0) {
+              setSlaAlert({
+                criticalCount: critical.length,
+                warningCount: warning.length,
+                totalPending: list.length,
+                oldestDays: Math.max(...list.map((u) => u.daysPending || 0), 0),
+              })
+            }
+          }
+        } catch (instErr) {
+          console.error("Failed to load unresolved SLA stats:", instErr)
         }
 
         await fetchScholarships()
@@ -276,6 +299,55 @@ const AdminDashboard = () => {
   return (
     <AdminLayout title="Operations Overview">
       <div className="space-y-5">
+
+        {/* SLA Breach Alert Banner (Crack 4: Proactive Administrative Urgency) */}
+        {slaAlert && (
+          <div
+            className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs ${
+              slaAlert.criticalCount > 0
+                ? "bg-rose-50/90 border-rose-300 text-rose-950"
+                : "bg-amber-50/90 border-amber-300 text-amber-950"
+            }`}
+          >
+            <div className="flex items-start gap-3">
+              <div
+                className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
+                  slaAlert.criticalCount > 0
+                    ? "bg-rose-200 text-rose-800"
+                    : "bg-amber-200 text-amber-800"
+                }`}
+              >
+                <AlertTriangle className="w-4 h-4" />
+              </div>
+              <div className="text-xs">
+                <span className="font-bold block text-sm">
+                  {slaAlert.criticalCount > 0
+                    ? `⚠️ SLA Breach Alert: ${slaAlert.criticalCount} institution submission${
+                        slaAlert.criticalCount > 1 ? "s" : ""
+                      } exceeded 7-day review SLA!`
+                    : `🕒 Institution Review Pending: ${slaAlert.warningCount} submission${
+                        slaAlert.warningCount > 1 ? "s" : ""
+                      } awaiting verification`}
+                </span>
+                <p className="mt-0.5 opacity-90">
+                  Student scholarship eligibility is stalled waiting for these institutions to be verified.
+                  Oldest request has been waiting <strong>{slaAlert.oldestDays} days</strong>.
+                </p>
+              </div>
+            </div>
+
+            <Link
+              to="/admin/institutions"
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold text-white shrink-0 self-start sm:self-auto transition-colors cursor-pointer shadow-2xs ${
+                slaAlert.criticalCount > 0
+                  ? "bg-rose-600 hover:bg-rose-700"
+                  : "bg-amber-600 hover:bg-amber-700"
+              }`}
+            >
+              Resolve Fallbacks Queue ({slaAlert.totalPending}) →
+            </Link>
+          </div>
+        )}
         
         {/* Metric Cards Grid (Dense, Token-Anchored KPI Row) */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">

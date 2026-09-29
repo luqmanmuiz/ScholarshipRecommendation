@@ -1,6 +1,8 @@
 import express, { Request, Response, NextFunction } from "express";
 import rateLimit from "express-rate-limit";
 import cors from "cors";
+import helmet from "helmet";
+import cookieParser from "cookie-parser";
 import path from "path";
 import fs from "fs";
 import jwt from "jsonwebtoken";
@@ -34,6 +36,7 @@ import {
   upsertScholarship,
   updateScholarship,
   deleteScholarship,
+  syncAllUnpublishedScholarships,
 } from "./src/db/scholarships.ts";
 import {
   createGuestProfile,
@@ -47,6 +50,13 @@ import {
 } from "./src/db/tracking.ts";
 import { matchScholarship } from "./src/utils/matching.ts";
 import { extractTranscriptData } from "./src/lib/transcriptExtractor.ts";
+import {
+  getUnresolvedInstitutions,
+  promoteUnresolvedToCanonical,
+  mapUnresolvedToExisting,
+} from "./src/db/institutions.ts";
+import eligibilityRouter from "./src/routes/eligibilityRoutes.ts";
+import { GuestSessionService } from "./src/services/guestSessionService.ts";
 
 dotenv.config();
 
@@ -55,22 +65,82 @@ const PORT = 3000;
 const JWT_SECRET = process.env.JWT_SECRET || "0b1eed30ada570d4de4f92d24a48ea04030b3dd91540d3a74eaeca2dc6170653";
 
 app.set("trust proxy", 1);
+
+// Security & Transport Hardening
+app.use(
+  helmet({
+    contentSecurityPolicy: false, // Required for development/preview iframe environment
+    crossOriginEmbedderPolicy: false,
+    crossOriginOpenerPolicy: false, // Required for iframe environment
+    frameguard: false, // Required so AI Studio preview iframe can embed port 3000
+  })
+);
 app.use(cors({ origin: true, credentials: true }));
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(cookieParser());
+app.use(express.json({ limit: "500kb" }));
+app.use(express.urlencoded({ extended: true, limit: "500kb" }));
 
 // ==========================================
 // Rate Limiting Protection (Anti-Spam & DDoS)
 // ==========================================
-// Global API Limiter: 200 requests per 15 minutes per IP
+const isDevEnv = process.env.NODE_ENV !== "production";
+
+// Global API Limiter: 1000 requests per 15 minutes per IP
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 200,
+  max: isDevEnv ? 5000 : 1000,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Too many requests from this IP, please try again after 15 minutes." },
 });
 app.use("/api/", apiLimiter);
+
+// Dedicated Rate Limiter for Guest Session Creation
+const guestSessionLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: isDevEnv ? 1000 : 100,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many guest sessions created. Please wait before creating a new session." },
+});
+app.use("/api/eligibility/guest-session", guestSessionLimiter);
+
+// Dedicated Rate Limiter for Evaluator Matching
+const evaluatorLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: isDevEnv ? 500 : 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Evaluator rate limit exceeded. Please wait a moment before re-calculating." },
+});
+app.use("/api/eligibility/matches", evaluatorLimiter);
+
+// Periodic expired guest session garbage collection & Institution SLA monitoring (Every 1 hour)
+setInterval(async () => {
+  GuestSessionService.cleanupExpiredSessions().catch((err) => {
+    console.error("[Maintenance] Expired guest session cleanup error:", err);
+  });
+
+  try {
+    const unresolved = await getUnresolvedInstitutions();
+    const criticalBreaches = unresolved.filter((u) => u.urgency === "CRITICAL");
+    if (criticalBreaches.length > 0) {
+      console.warn(`[SLA Alert] ${criticalBreaches.length} institution entries exceeded 7-day review SLA!`);
+      void logAuditEvent("INSTITUTION_SLA_BREACH_ALERT", {
+        metadata: {
+          criticalCount: criticalBreaches.length,
+          criticalItems: criticalBreaches.map((b) => ({
+            rawName: b.rawName,
+            daysPending: b.daysPending,
+            affectedStudentCount: b.studentCount,
+          })),
+        },
+      });
+    }
+  } catch (slaErr) {
+    console.error("[Maintenance] Institution SLA heartbeat error:", slaErr);
+  }
+}, 60 * 60 * 1000);
 
 // Strict Limiter for Resource-Intensive Public Matching: 40 requests per minute per IP
 const matchingLimiter = rateLimit({
@@ -119,6 +189,8 @@ const memoryUpload = multer({
 });
 
 // Centralized Audit Logging
+app.use("/api/eligibility", eligibilityRouter);
+
 async function logAuditEvent(
   eventType: string,
   details: {
@@ -146,6 +218,10 @@ async function logAuditEvent(
 // ==========================================
 // Health & Diagnostic API
 // ==========================================
+app.get(["/health", "/_health"], (req, res) => {
+  res.status(200).json({ status: "OK", timestamp: new Date().toISOString() });
+});
+
 app.get("/api/health", (req, res) => {
   res.json({
     status: "OK",
@@ -892,11 +968,26 @@ app.post("/api/internal/cron/scrape", async (req: Request, res: Response) => {
         });
 
         successCount++;
-        processedItems.push({ id: upserted?.id, title: upserted?.title, status: "updated" });
+        const criteriaLen = (rawCriteria || "").trim().length;
+        processedItems.push({
+          id: upserted?.id,
+          title: upserted?.title,
+          url: item.url,
+          criteriaLength: criteriaLen,
+          hasCriteria: criteriaLen > 0,
+          detectedLevels,
+          status: criteriaLen === 0 ? "EMPTY_CRITERIA_ANOMALY" : "SUCCESS",
+        });
       } catch (err: any) {
         failedCount++;
         const errMsg = `[${item.title}] ${err.message}`;
         errors.push(errMsg);
+        processedItems.push({
+          title: item.title,
+          url: item.url,
+          status: "FAILED",
+          error: err.message,
+        });
         console.error("Cron scraper item error:", errMsg);
       }
     }
@@ -904,6 +995,13 @@ app.post("/api/internal/cron/scrape", async (req: Request, res: Response) => {
     const endTime = new Date();
     const durationSec = Math.max(1, Math.round((endTime.getTime() - startTime.getTime()) / 1000));
     const totalProcessed = successCount + failedCount;
+
+    // Quality Anomaly Guard: Count empty criteria occurrences
+    const emptyCriteriaAnomalies = processedItems.filter(
+      (p) => p.status === "EMPTY_CRITERIA_ANOMALY"
+    );
+    const emptyCriteriaRate =
+      totalProcessed > 0 ? emptyCriteriaAnomalies.length / totalProcessed : 0;
 
     // Circuit breaker evaluation
     const failRate = totalProcessed > 0 ? failedCount / totalProcessed : 1;
@@ -915,6 +1013,8 @@ app.post("/api/internal/cron/scrape", async (req: Request, res: Response) => {
       ? failedCount === totalProcessed
         ? "failed"
         : "partial"
+      : emptyCriteriaRate > 0.3
+      ? "degraded_quality"
       : "success";
 
     // Record session in database
@@ -938,10 +1038,15 @@ app.post("/api/internal/cron/scrape", async (req: Request, res: Response) => {
       console.error("Failed to record scraping session:", dbErr);
     }
 
-    // Audit log for security & observability
+    // Audit log for security & observability with per-target telemetry
     try {
       await db.insert(auditLogs).values({
-        eventType: sessionStatus === "failed" ? "SCRAPER_FAILURE" : "SCRAPER_CRON_COMPLETED",
+        eventType:
+          emptyCriteriaRate > 0.3
+            ? "SCRAPER_DOM_STRUCTURE_ANOMALY"
+            : sessionStatus === "failed"
+            ? "SCRAPER_FAILURE"
+            : "SCRAPER_CRON_COMPLETED",
         ipAddress: req.ip,
         userAgent: (req.headers["user-agent"] as string) || "Cloud-Scheduler",
         metadata: {
@@ -950,8 +1055,11 @@ app.post("/api/internal/cron/scrape", async (req: Request, res: Response) => {
           totalProcessed,
           successCount,
           failedCount,
+          emptyCriteriaAnomaliesCount: emptyCriteriaAnomalies.length,
+          emptyCriteriaRate: Number(emptyCriteriaRate.toFixed(2)),
           errors,
           durationSec,
+          targetTelemetry: processedItems,
         },
       });
     } catch (auditErr: any) {
@@ -1053,6 +1161,50 @@ app.post("/api/internal/cron/sweep-expired", async (req: Request, res: Response)
 // ==========================================
 // Reports API (PostgreSQL)
 // ==========================================
+app.get("/api/admin/scraper/telemetry", requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const latestAudit = await db
+      .select()
+      .from(auditLogs)
+      .where(
+        or(
+          eq(auditLogs.eventType, "SCRAPER_CRON_COMPLETED"),
+          eq(auditLogs.eventType, "SCRAPER_DOM_STRUCTURE_ANOMALY"),
+          eq(auditLogs.eventType, "SCRAPER_FAILURE")
+        )
+      )
+      .orderBy(desc(auditLogs.createdAt))
+      .limit(1);
+
+    if (!latestAudit || latestAudit.length === 0) {
+      return res.json({
+        hasRun: false,
+        message: "No scraping cycles have been recorded yet.",
+      });
+    }
+
+    const row = latestAudit[0];
+    const meta: any = row.metadata || {};
+
+    return res.json({
+      hasRun: true,
+      lastRunAt: row.createdAt,
+      eventType: row.eventType,
+      status: meta.status || "unknown",
+      totalProcessed: meta.totalProcessed || 0,
+      successCount: meta.successCount || 0,
+      failedCount: meta.failedCount || 0,
+      emptyCriteriaAnomaliesCount: meta.emptyCriteriaAnomaliesCount || 0,
+      emptyCriteriaRate: meta.emptyCriteriaRate || 0,
+      durationSec: meta.durationSec || 0,
+      targetTelemetry: meta.targetTelemetry || [],
+    });
+  } catch (error: any) {
+    console.error("Failed to fetch scraper telemetry:", error);
+    return res.status(500).json({ error: "Failed to fetch scraper telemetry" });
+  }
+});
+
 app.get("/api/reports/stats", requireAdmin, async (req, res) => {
   try {
     const stats = await getDashboardStats();
@@ -1077,6 +1229,77 @@ app.get("/api/reports/users", requireAdmin, async (req, res) => {
   } catch (error: any) {
     console.error("Reports users error:", error);
     res.status(500).json({ message: "Failed to fetch users" });
+  }
+});
+
+// Admin Unresolved Institutions Governance
+app.get("/api/admin/institutions/unresolved", requireAdmin, async (req, res) => {
+  try {
+    const list = await getUnresolvedInstitutions();
+    res.json({ success: true, unresolved: list });
+  } catch (error: any) {
+    console.error("Admin unresolved institutions error:", error);
+    res.status(500).json({ success: false, message: "Failed to fetch unresolved institutions" });
+  }
+});
+
+app.post("/api/admin/institutions/promote", requireAdmin, async (req: AuthRequest, res) => {
+  try {
+    const result = await promoteUnresolvedToCanonical(req.body);
+
+    // Audit log for legal provenance and student record tracking (Crack 3)
+    void logAuditEvent("INSTITUTION_PROMOTED_TO_CANONICAL", {
+      userId: req.user?.userId,
+      email: req.user?.email,
+      ipAddress: req.ip,
+      userAgent: req.headers["user-agent"],
+      metadata: {
+        rawName: req.body.rawName,
+        newInstitutionId: result.newInstitution.id,
+        newInstitutionCode: result.newInstitution.code,
+        newInstitutionName: result.newInstitution.name,
+        type: result.newInstitution.type,
+        affectedCount: result.affectedCount,
+        affectedRecordIds: result.affectedRecordIds,
+      },
+    });
+
+    res.json({ success: true, ...result });
+  } catch (error: any) {
+    console.error("Admin promote institution error:", error);
+    res.status(400).json({ success: false, message: error.message || "Failed to promote institution" });
+  }
+});
+
+app.post("/api/admin/institutions/map", requireAdmin, async (req: AuthRequest, res) => {
+  try {
+    const { rawName, targetInstitutionId } = req.body;
+    if (!rawName || !targetInstitutionId) {
+      return res.status(400).json({ success: false, message: "Missing required fields: rawName, targetInstitutionId" });
+    }
+
+    const result = await mapUnresolvedToExisting(rawName, Number(targetInstitutionId));
+
+    // Audit log for legal provenance and student record tracking (Crack 3)
+    void logAuditEvent("INSTITUTION_BULK_MAPPED", {
+      userId: req.user?.userId,
+      email: req.user?.email,
+      ipAddress: req.ip,
+      userAgent: req.headers["user-agent"],
+      metadata: {
+        rawName,
+        targetInstitutionId: result.mappedTo.id,
+        targetInstitutionCode: result.mappedTo.code,
+        targetInstitutionName: result.mappedTo.name,
+        affectedCount: result.affectedCount,
+        affectedRecordIds: result.affectedRecordIds,
+      },
+    });
+
+    res.json({ success: true, ...result });
+  } catch (error: any) {
+    console.error("Admin map institution error:", error);
+    res.status(400).json({ success: false, message: error.message || "Failed to map institution" });
   }
 });
 
@@ -1180,6 +1403,13 @@ app.use((err: any, req: Request, res: Response, next: NextFunction) => {
     },
   });
 
+  if (err.type === "entity.too.large" || err.status === 413) {
+    return res.status(413).json({
+      error: "Payload too large. Maximum allowed size is 500KB.",
+      code: "PAYLOAD_TOO_LARGE",
+    });
+  }
+
   if (err.code === "57014") {
     // PostgreSQL statement_timeout exceeded
     return res.status(504).json({
@@ -1218,15 +1448,21 @@ async function startServer() {
   const clientDir = path.resolve("./client");
   const distDir = path.resolve(clientDir, "dist");
 
+  // Explicit API 404 Handler - MUST be placed before Vite / static middlewares to prevent HTML fallthrough
+  app.use("/api", (req, res) => {
+    res.status(404).json({ success: false, error: "API route not found", path: req.originalUrl });
+  });
+
+  let viteInstance: any = null;
   if (isDev) {
     try {
       const { createServer: createViteServer } = await import("vite");
-      const vite = await createViteServer({
+      viteInstance = await createViteServer({
         server: { middlewareMode: true, hmr: false },
         appType: "spa",
         root: clientDir,
       });
-      app.use(vite.middlewares);
+      app.use(viteInstance.middlewares);
       console.log("⚡ Vite dev middleware mounted");
     } catch (viteError: any) {
       console.warn("Vite middleware failed, falling back to static files:", viteError.message);
@@ -1248,23 +1484,94 @@ async function startServer() {
     }
   }
 
-  // 404 for unhandled API calls
-  app.use("/api/*", (req, res) => {
-    res.status(404).json({ error: "API route not found", path: req.originalUrl });
+  // Bind HTTP server immediately so port 3000 opens and health checks pass without delay (Crack 2: Zero-Blocking Boot)
+  const server = app.listen(PORT, "0.0.0.0", () => {
+    console.log(`🚀 DreamFund Server with Cloud SQL (PostgreSQL) running on http://0.0.0.0:${PORT}`);
+
+    // Asynchronous background boot reconciliation (Non-blocking)
+    setImmediate(async () => {
+      // 1. Reconcile past deadlines
+      try {
+        const initialSwept = await sweepExpiredScholarships();
+        if (initialSwept.length > 0) {
+          console.log(`🧹 [Expiry Sweep Engine] Boot sweep transitioned ${initialSwept.length} expired scholarship(s) to 'expired'.`);
+        }
+      } catch (sweepErr: any) {
+        console.error("[Expiry Sweep Engine] Boot sweep error:", sweepErr.message);
+      }
+
+      // 2. Compile & publish AST versions for any unlinked scholarships
+      try {
+        const publishedCount = await syncAllUnpublishedScholarships();
+        if (publishedCount > 0) {
+          console.log(`📜 [AST Rule Compiler] Boot sync compiled & published AST rule trees for ${publishedCount} scraped scholarship(s).`);
+        }
+      } catch (syncErr: any) {
+        console.error("CRITICAL: [AST Rule Compiler] Boot sync error:", syncErr);
+        try {
+          await db.insert(auditLogs).values({
+            eventType: "BOOT_AST_COMPILATION_FAILURE",
+            metadata: {
+              error: syncErr.message,
+              stack: syncErr.stack,
+              timestamp: new Date().toISOString(),
+              severity: "CRITICAL",
+              impact: "Scraped scholarships may remain in uncompiled legacy state.",
+            },
+          });
+        } catch (logErr: any) {
+          console.error("FATAL: Failed to write boot failure to audit_logs:", logErr.message);
+        }
+      }
+    });
   });
 
-  // Reconcile any past deadlines on server startup
-  try {
-    const initialSwept = await sweepExpiredScholarships();
-    if (initialSwept.length > 0) {
-      console.log(`🧹 [Expiry Sweep Engine] Initial boot sweep transitioned ${initialSwept.length} expired scholarship(s) to 'expired'.`);
+  server.on("error", (err: any) => {
+    if (err.code === "EADDRINUSE") {
+      console.error(`FATAL: Port ${PORT} already in use. Exiting cleanly to allow supervisor restart.`);
+      process.exit(1);
     }
-  } catch (sweepErr: any) {
-    console.error("[Expiry Sweep Engine] Boot sweep error:", sweepErr.message);
-  }
+  });
 
-  app.listen(PORT, "0.0.0.0", () => {
-    console.log(`🚀 DreamFund Server with Cloud SQL (PostgreSQL) running on http://0.0.0.0:${PORT}`);
+  const handleShutdown = async (signal: string) => {
+    console.log(`[PID:${process.pid}] Received ${signal}. Stopping new requests on port ${PORT} and allowing in-flight requests to drain...`);
+
+    // 1. Close Vite dev server if active
+    if (viteInstance && typeof viteInstance.close === "function") {
+      try {
+        await viteInstance.close();
+      } catch (err: any) {
+        console.warn(`[PID:${process.pid}] Error closing Vite server:`, err.message);
+      }
+    }
+
+    // 2. Stop accepting new HTTP requests, but allow current in-flight requests to finish cleanly
+    server.close(() => {
+      console.log(`[PID:${process.pid}] All in-flight requests completed. HTTP server closed cleanly.`);
+      process.exit(0);
+    });
+
+    // 3. Graceful 5-second drain window: only force-destroy connections if in-flight operations hang
+    setTimeout(() => {
+      console.warn(`[PID:${process.pid}] Drain window reached (5s). Force-terminating remaining connections.`);
+      if (typeof server.closeAllConnections === "function") {
+        server.closeAllConnections();
+      }
+      process.exit(0);
+    }, 5000).unref();
+  };
+
+  process.on("SIGTERM", () => handleShutdown("SIGTERM"));
+  process.on("SIGINT", () => handleShutdown("SIGINT"));
+
+  process.on("uncaughtException", (err) => {
+    console.error(`[PID:${process.pid}] CRITICAL UNCAUGHT EXCEPTION:`, err.message, err.stack);
+    process.exit(1);
+  });
+
+  process.on("unhandledRejection", (reason: any) => {
+    console.error(`[PID:${process.pid}] CRITICAL UNHANDLED REJECTION:`, reason?.message || reason, reason?.stack);
+    process.exit(1);
   });
 }
 

@@ -1,8 +1,9 @@
 import { db } from "./index.ts";
-import { scholarships } from "./schema.ts";
-import { and, desc, eq, ilike, isNotNull, lt, ne, or, sql } from "drizzle-orm";
+import { scholarships, scholarshipVersions } from "./schema.ts";
+import { and, desc, eq, ilike, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { canonicalizeUrl, normalizeProgramTitle } from "../utils/normalizer.ts";
 import { parseRawCriteria } from "../utils/criteriaParser.ts";
+import { compileScrapedToRuleTree } from "../domain/compiler/compileScrapedToRuleTree.ts";
 
 export function formatScholarship(s: any) {
   if (!s) return null;
@@ -268,13 +269,23 @@ export async function upsertScholarship(data: UpsertScholarshipInput) {
         updatePayload.amount = data.amount.trim();
       }
       if (data.criteriaRaw !== undefined) {
-        updatePayload.criteriaRaw = data.criteriaRaw;
-        // Auto derive structured criteria if not explicitly passed
-        if (!data.structuredCriteria && data.criteriaRaw) {
-          const parsed = parseRawCriteria(data.criteriaRaw);
-          updatePayload.structuredCriteria = parsed;
-          if (parsed.minGpa !== null && parsed.minGpa !== undefined) {
-            updatePayload.minGpa = parsed.minGpa;
+        const isIncomingBlank = !data.criteriaRaw || data.criteriaRaw.trim().length === 0;
+        const hasExistingGoodCriteria = existingRecord.criteriaRaw && existingRecord.criteriaRaw.trim().length > 30;
+
+        if (isIncomingBlank && hasExistingGoodCriteria) {
+          // REJECT REGRESSION: Refuse to destroy existing rich criteria when a scraper returns empty
+          console.warn(
+            `[Scraper Integrity Guard] Refusing to overwrite existing rich criteria (${existingRecord.criteriaRaw.length} chars) for "${existingRecord.title}" with empty scrape result. Selector may have changed.`
+          );
+        } else {
+          updatePayload.criteriaRaw = data.criteriaRaw;
+          // Auto derive structured criteria if not explicitly passed
+          if (!data.structuredCriteria && data.criteriaRaw) {
+            const parsed = parseRawCriteria(data.criteriaRaw);
+            updatePayload.structuredCriteria = parsed;
+            if (parsed.minGpa !== null && parsed.minGpa !== undefined) {
+              updatePayload.minGpa = parsed.minGpa;
+            }
           }
         }
       }
@@ -290,6 +301,9 @@ export async function upsertScholarship(data: UpsertScholarshipInput) {
         .set(updatePayload)
         .where(eq(scholarships.id, existingRecord.id))
         .returning();
+
+      // Automatically compile & publish AST Rule Tree for scraped updates (Elephant in the room fixed)
+      await ensureScholarshipVersionPublished(updated[0].id);
 
       return formatScholarship(updated[0]);
     }
@@ -322,11 +336,180 @@ export async function upsertScholarship(data: UpsertScholarshipInput) {
       .values(insertPayload)
       .returning();
 
+    // Automatically compile & publish AST Rule Tree for new scraped inserts
+    await ensureScholarshipVersionPublished(inserted[0].id);
+
     return formatScholarship(inserted[0]);
   } catch (error) {
     console.error("Failed to upsertScholarship:", error);
     throw error;
   }
+}
+
+/**
+ * Canonical JSON serialization with recursively sorted object keys.
+ * Immune to property insertion order permutations (Crack 2: Anti-Inflation Diffing).
+ */
+export function canonicalJson(obj: any): string {
+  if (obj === null || typeof obj !== "object") {
+    return JSON.stringify(obj);
+  }
+  if (Array.isArray(obj)) {
+    return "[" + obj.map(canonicalJson).join(",") + "]";
+  }
+  const sortedKeys = Object.keys(obj).sort();
+  const parts = sortedKeys.map((k) => `${JSON.stringify(k)}:${canonicalJson(obj[k])}`);
+  return "{" + parts.join(",") + "}";
+}
+
+/**
+ * Automatically compiles a scholarship's criteria into an AST Rule Tree.
+ * Enforces strict audit immutability (Crack 3): Criteria modifications mid-cycle
+ * never overwrite existing versions—they stamp effectiveUntil and mint Version N+1.
+ */
+export async function ensureScholarshipVersionPublished(scholarshipId: number): Promise<number> {
+  const [sch] = await db
+    .select()
+    .from(scholarships)
+    .where(eq(scholarships.id, scholarshipId))
+    .limit(1);
+
+  if (!sch) throw new Error(`Scholarship ${scholarshipId} not found.`);
+
+  const compiled = compileScrapedToRuleTree({
+    scholarshipId: sch.id,
+    title: sch.title,
+    minGpa: sch.minGpa,
+    studyLevels: sch.studyLevels,
+    criteriaRaw: sch.criteriaRaw,
+    eligibleCourses: sch.eligibleCourses,
+    amount: sch.amount,
+    deadline: sch.deadline,
+  });
+
+  const now = new Date();
+
+  // If a published version already exists, inspect it for changes (Crack 3: Audit Immutability)
+  if (sch.currentPublishedVersionId) {
+    const [currentVersion] = await db
+      .select()
+      .from(scholarshipVersions)
+      .where(eq(scholarshipVersions.id, sch.currentPublishedVersionId))
+      .limit(1);
+
+    if (currentVersion) {
+      // Deterministic comparison via canonical key-sorted JSON (Crack 2)
+      const currentTreeCanonical = canonicalJson(currentVersion.ruleTree);
+      const newTreeCanonical = canonicalJson(compiled.ruleTree);
+
+      if (currentTreeCanonical === newTreeCanonical) {
+        // Criteria has not changed. Keep existing version immutable.
+        if (sch.deadline && String(currentVersion.deadline) !== String(sch.deadline)) {
+          await db
+            .update(scholarshipVersions)
+            .set({ deadline: sch.deadline })
+            .where(eq(scholarshipVersions.id, currentVersion.id));
+        }
+        return currentVersion.id;
+      }
+
+      // CRITERIA HAS CHANGED MID-CYCLE:
+      // Archive current version (set effectiveUntil) and bump to next immutable version (Version N+1)
+      await db
+        .update(scholarshipVersions)
+        .set({ effectiveUntil: now })
+        .where(eq(scholarshipVersions.id, currentVersion.id));
+
+      const nextVersionNumber = currentVersion.versionNumber + 1;
+
+      const [newVersion] = await db
+        .insert(scholarshipVersions)
+        .values({
+          scholarshipId: sch.id,
+          versionNumber: nextVersionNumber,
+          ruleSchemaVersion: 1,
+          effectiveFrom: now,
+          deadline: sch.deadline,
+          ruleTree: compiled.ruleTree,
+          informationalCriteria: compiled.informationalCriteria,
+          audit: {
+            extractedBy: "scraper_rule",
+            extractionTimestamp: now.toISOString(),
+            verificationNotes: `Automated mid-cycle version upgrade from v${currentVersion.versionNumber} to v${nextVersionNumber} due to criteria modification.`,
+          },
+        })
+        .returning({ id: scholarshipVersions.id });
+
+      await db
+        .update(scholarships)
+        .set({
+          currentPublishedVersionId: newVersion.id,
+          structuredCriteria: compiled.structuredCriteria,
+          updatedAt: now,
+        })
+        .where(eq(scholarships.id, sch.id));
+
+      return newVersion.id;
+    }
+  }
+
+  // Initial Version 1 Creation
+  const [initialVersion] = await db
+    .insert(scholarshipVersions)
+    .values({
+      scholarshipId: sch.id,
+      versionNumber: 1,
+      ruleSchemaVersion: 1,
+      effectiveFrom: now,
+      deadline: sch.deadline,
+      ruleTree: compiled.ruleTree,
+      informationalCriteria: compiled.informationalCriteria,
+      audit: {
+        extractedBy: "scraper_rule",
+        extractionTimestamp: now.toISOString(),
+        verificationNotes: "Initial canonical version compiled from scraped criteria.",
+      },
+    })
+    .returning({ id: scholarshipVersions.id });
+
+  await db
+    .update(scholarships)
+    .set({
+      currentPublishedVersionId: initialVersion.id,
+      structuredCriteria: compiled.structuredCriteria,
+      updatedAt: now,
+    })
+    .where(eq(scholarships.id, sch.id));
+
+  return initialVersion.id;
+}
+
+/**
+ * Sweeps all active scholarships that have no published AST version
+ * and compiles them into valid canonical versions.
+ */
+export async function syncAllUnpublishedScholarships(): Promise<number> {
+  const unlinked = await db
+    .select({ id: scholarships.id })
+    .from(scholarships)
+    .where(
+      or(
+        isNull(scholarships.currentPublishedVersionId),
+        eq(scholarships.currentPublishedVersionId, 0)
+      )
+    );
+
+  let count = 0;
+  for (const item of unlinked) {
+    try {
+      await ensureScholarshipVersionPublished(item.id);
+      count++;
+    } catch (err) {
+      console.error(`Failed to publish version for scholarship ${item.id}:`, err);
+    }
+  }
+
+  return count;
 }
 
 export async function updateScholarship(id: number | string, data: any) {

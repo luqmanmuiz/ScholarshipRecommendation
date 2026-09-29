@@ -23,7 +23,7 @@ const Header = ({ navItems }) => {
 
   return (
     <header className="sticky top-0 z-50 bg-neutral-50/90 backdrop-blur-md border-b border-neutral-200">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div className="max-w-7xl xl:max-w-[1600px] 2xl:max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 h-16 flex items-center justify-between">
         <Link 
           to="/" 
           className="flex items-center gap-2.5 text-neutral-900 group transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 rounded-md"

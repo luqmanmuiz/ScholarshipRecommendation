@@ -25,12 +25,21 @@ server/node_modules/
 # Build artifacts
 build/
 dist/
+client/dist/
+**/dist/
 coverage/
 .next/
 out/
 client/build/
 server/build/
 .vercel/
+
+# Database artifacts
+.pgdata/
+**/.pgdata/
+
+# Lockfiles
+bun.lock
 
 # Env / secrets
 .env
