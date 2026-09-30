@@ -23,10 +23,20 @@ export function calculateFinalMatchStatus(
     (e) => e.evaluationMode === "deterministic" && e.result !== "NOT_APPLICABLE"
   );
 
+  // Check if mandatory rules requiring active current enrollment (quantifier CURRENT) were bypassed
+  const hasUnfulfilledCurrentMandatory = mandatoryEvidence.some(
+    (e) =>
+      e.evaluationMode === "deterministic" &&
+      e.selector.domain === "education" &&
+      "quantifier" in e.selector &&
+      e.selector.quantifier === "CURRENT" &&
+      e.result === "NOT_APPLICABLE"
+  );
+
   // 2. Final Match Status calculation
   let matchStatus: FinalMatchStatus;
 
-  if (activeMandatoryDeterministic.some((e) => e.result === "FAIL")) {
+  if (activeMandatoryDeterministic.some((e) => e.result === "FAIL") || hasUnfulfilledCurrentMandatory) {
     matchStatus = "NOT_ELIGIBLE";
   } else if (activeMandatoryDeterministic.some((e) => e.result === "UNKNOWN")) {
     matchStatus = "POTENTIAL_MATCH";

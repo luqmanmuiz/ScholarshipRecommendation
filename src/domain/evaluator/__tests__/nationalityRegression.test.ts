@@ -55,9 +55,9 @@ export async function runNationalityRegressionSuite() {
   const milaNatFail = milaReport?.mandatoryEvidence.find(e => e.id.startsWith("rule-nat"));
   assertEquals(milaNatFail?.result, "FAIL", "Test 3 Evidence: Fails nationality check (requires Indonesia/Laos/etc.)");
 
-  // Test 7: Malaysian student vs PETRONAS PESP (ID 1) -> MUST BE ELIGIBLE
-  const myPetronas = myRes.reports.eligible.some(r => r.scholarshipId === "1");
-  assertEquals(myPetronas, true, "Test 7: Malaysian student is ELIGIBLE for PETRONAS PESP (ID 1)");
+  // Test 7: Malaysian student vs The Creador Scholarship (ID 23) -> MUST BE ELIGIBLE
+  const myCreador = myRes.reports.eligible.some(r => r.scholarshipId === "23");
+  assertEquals(myCreador, true, "Test 7: Malaysian student is ELIGIBLE for The Creador Scholarship (ID 23)");
 
   /* --------------------------------------------------------------------------
      TEST 2: Filipino Student (Degree, CGPA 3.50) -> NEMSU (ID 25) MUST BE ELIGIBLE
@@ -158,16 +158,20 @@ export async function runNationalityRegressionSuite() {
   assertEquals(intMmu59, true, "Test 6: International Master MMU student is ELIGIBLE for MMU Research (ID 59)");
 
   /* --------------------------------------------------------------------------
-     TEST 9: Non-Malaysian Student Applying for PETRONAS PESP (ID 1) -> MUST BE NOT_ELIGIBLE
+     TEST 9: Non-Malaysian Student Applying for Creador Scholarship (ID 23) -> MUST BE NOT_ELIGIBLE
      -------------------------------------------------------------------------- */
-  console.log("\n--- Test 9: Non-Malaysian Student Applying for PETRONAS PESP (ID 1) ---");
-  const foreignPetronas = intMasterRes.reports.eligible.some(r => r.scholarshipId === "1");
-  assertEquals(foreignPetronas, false, "Test 9: Non-Malaysian student is NOT_ELIGIBLE for PETRONAS PESP (ID 1)");
-  const foreignPetronasReport = intMasterRes.reports.notEligible.find(r => r.scholarshipId === "1");
-  const petronasNatFail = foreignPetronasReport?.mandatoryEvidence.find(e => e.id.startsWith("rule-nat"));
-  assertEquals(petronasNatFail?.result, "FAIL", "Test 9 Evidence: Fails Malaysian citizenship check");
+  console.log("\n--- Test 9: Non-Malaysian Student Applying for Creador Scholarship (ID 23) ---");
+  const foreignCreador = intMasterRes.reports.eligible.some(r => r.scholarshipId === "23");
+  assertEquals(foreignCreador, false, "Test 9: Non-Malaysian student is NOT_ELIGIBLE for Creador Scholarship (ID 23)");
 
-  console.log("\n🎉 ALL 9 NATIONALITY ARCHITECTURE REGRESSION TESTS PASSED 100%!\n");
+  // TEST 10: Seasonal Closed Scholarships (PETRONAS ID 1 & Maybank ID 2) Exclusion
+  console.log("\n--- Test 10: Seasonal Closed Scholarships (PETRONAS ID 1 & Maybank ID 2) Exclusion ---");
+  const hasExpiredPetronas = myRes.reports.eligible.some(r => r.scholarshipId === "1");
+  const hasExpiredMaybank = myRes.reports.eligible.some(r => r.scholarshipId === "2");
+  assertEquals(hasExpiredPetronas, false, "Test 10a: Expired PETRONAS PESP (ID 1) is NOT in active matches");
+  assertEquals(hasExpiredMaybank, false, "Test 10b: Expired Maybank Group Scholarship (ID 2) is NOT in active matches");
+
+  console.log("\n🎉 ALL 10 NATIONALITY ARCHITECTURE REGRESSION TESTS PASSED 100%!\n");
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

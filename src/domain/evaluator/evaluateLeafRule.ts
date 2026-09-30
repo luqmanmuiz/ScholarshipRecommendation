@@ -177,9 +177,11 @@ function compareSingleValue(
         case "NOT_EQUALS":
           pass = actStr !== expStr;
           break;
-        case "CONTAINS":
-          pass = actStr.includes(expStr) || expStr.includes(actStr);
+        case "CONTAINS": {
+          const tokens = expStr.includes("|") ? expStr.split("|").map((t) => t.trim()) : [expStr];
+          pass = tokens.some((t) => actStr.includes(t) || t.includes(actStr));
           break;
+        }
       }
 
       return {

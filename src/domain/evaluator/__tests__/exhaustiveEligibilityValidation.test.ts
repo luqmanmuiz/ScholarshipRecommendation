@@ -184,23 +184,49 @@ export async function runExhaustiveEligibilityValidation() {
 
   /* ==========================================================================
      TEST FIXTURE 3: Positive Control - Open National Scholarships
-     UiTM CS student MUST be eligible for major national scholarships!
+     UiTM CS male student MUST be eligible for major gender-neutral national scholarships!
      ========================================================================== */
   console.log("\n--- 3. Testing Positive Controls: Open National Scholarships for UiTM CS Student ---");
   const expectedEligibleNames = [
-    "PETRONAS Education Sponsorship Programme (PESP)",
-    "Maybank Group Scholarship Award Programme",
+    "The Creador Scholarship for Excellence & Opportunity",
+    "Tan Sri Lee Loy Seng Foundation Scholarship",
     "Yayasan Sime Darby Undergraduate Excellence Scholarship",
     "Shell Malaysia Scholarship Award",
     "Kijang Undergraduate Scholarship",
     "PIDM Undergraduate Scholarship Programme",
-    "Biasiswa Siswi Safi 2026",
   ];
 
   for (const name of expectedEligibleNames) {
     const matched = uitmRes.reports.eligible.some(r => r.scholarshipTitle?.includes(name));
     assertEquals(matched, true, `Positive Control: Enrolled UiTM CS student is ELIGIBLE for ${name}`);
   }
+
+  // Ensure expired seasonal scholarships (PETRONAS, Maybank) are never recommended in active matches
+  const hasExpiredPetronas = uitmRes.reports.eligible.some(r => r.scholarshipTitle?.includes("PETRONAS"));
+  const hasExpiredMaybank = uitmRes.reports.eligible.some(r => r.scholarshipTitle?.includes("Maybank"));
+  assertEquals(hasExpiredPetronas, false, "Expired PETRONAS PESP must NOT be recommended to active students");
+  assertEquals(hasExpiredMaybank, false, "Expired Maybank Scholarship must NOT be recommended to active students");
+
+  // Male student MUST be NOT_ELIGIBLE for Siswi Safi (Female only)
+  const isMaleSafi = uitmRes.reports.eligible.some(r => r.scholarshipTitle?.includes("Biasiswa Siswi Safi"));
+  assertEquals(isMaleSafi, false, "Male student MUST be NOT_ELIGIBLE for Biasiswa Siswi Safi (Female only)");
+
+  // Female student MUST be ELIGIBLE for Siswi Safi
+  const femaleProfileId = await StudentProfileService.createProfile({
+    personal: { nationality: "Malaysian", stateOfOrigin: "Selangor", age: 21, gender: "female" },
+    financial: { householdMonthlyIncome: 3000, householdSize: 4 },
+  });
+  await StudentProfileService.addEducation(femaleProfileId, {
+    level: "DEGREE",
+    status: "enrolled",
+    programme: "Bachelor of Business",
+    fieldCategory: "business_finance_accounting",
+    studyYear: 2,
+    result: { type: "CGPA", cgpa: 3.5, maxScale: 4.0 },
+  });
+  const femaleRes = await EligibilityMatchingService.evaluateProfile(femaleProfileId);
+  const isFemaleSafi = femaleRes.reports.eligible.some(r => r.scholarshipTitle?.includes("Biasiswa Siswi Safi"));
+  assertEquals(isFemaleSafi, true, "Female student MUST be ELIGIBLE for Biasiswa Siswi Safi");
 
   console.log("\n🎉 ALL EXHAUSTIVE ELIGIBILITY REGRESSION & VALIDATION TESTS PASSED 100%!\n");
 }

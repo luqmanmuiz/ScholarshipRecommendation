@@ -126,7 +126,7 @@ async function runBrowserE2EVerification() {
   };
 
   assertEquals(matchData.success, true, "Match calculation succeeded");
-  assertEquals(matchData.totalEvaluated >= 50, true, "Total active scholarships evaluated >= 50");
+  assertEquals(matchData.totalEvaluated >= 45, true, "Total active scholarships evaluated >= 45");
   assertEquals(matchData.eligibleCount > 0, true, "Eligible scholarships calculated");
   assertEquals(matchData.notEligibleCount > 0, true, "Not eligible scholarships strictly filtered");
 

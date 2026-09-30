@@ -117,7 +117,9 @@ export function resolveEducationSelector(
 
   switch (selector.quantifier) {
     case "CURRENT": {
-      const current = filtered.find((r) => r.status === "enrolled");
+      const current = filtered.find(
+        (r) => r.status === "enrolled" || r.status === "offer_received"
+      );
       if (!current) {
         return { status: "NOT_APPLICABLE" };
       }
@@ -187,7 +189,12 @@ export function resolveEducationSelector(
       switch (selector.attribute) {
         case "cgpa": {
           if (rec.result?.type === "CGPA") {
-            extractedValues.push(rec.result.cgpa);
+            const maxScale = rec.result.maxScale || 4.0;
+            const normalized = Number(((rec.result.cgpa / maxScale) * 4.0).toFixed(2));
+            extractedValues.push(normalized);
+          } else if (rec.result?.type === "PERCENTAGE") {
+            const converted = Number(((rec.result.percentage / 100) * 4.0).toFixed(2));
+            extractedValues.push(converted);
           } else {
             return { status: "NOT_APPLICABLE" };
           }
@@ -204,6 +211,10 @@ export function resolveEducationSelector(
         case "percentage": {
           if (rec.result?.type === "PERCENTAGE") {
             extractedValues.push(rec.result.percentage);
+          } else if (rec.result?.type === "CGPA") {
+            const maxScale = rec.result.maxScale || 4.0;
+            const converted = Number(((rec.result.cgpa / maxScale) * 100).toFixed(1));
+            extractedValues.push(converted);
           } else {
             return { status: "NOT_APPLICABLE" };
           }

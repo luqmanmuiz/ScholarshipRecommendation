@@ -97,6 +97,38 @@ export const EXPLICIT_NATIONALITY_CONFIG: Record<
   61: { nationalityType: "MALAYSIAN_ONLY", eligibleNationalities: ["Malaysian"] }, // TAR UMT Merit Scholarship
 };
 
+/**
+ * Explicit gender restrictions.
+ */
+export const EXPLICIT_GENDER_CONFIG: Record<number, "female" | "male"> = {
+  19: "female", // Biasiswa Siswi Safi 2026
+};
+
+/**
+ * Explicit disability (OKU) restrictions.
+ */
+export const EXPLICIT_DISABILITY_CONFIG: Record<number, boolean> = {
+  46: true, // Yayasan Sime Darby Special Needs Bursary 2026
+};
+
+/**
+ * Explicit hard monthly household income ceilings (RM).
+ */
+export const EXPLICIT_INCOME_CAPS: Record<number, number> = {
+  53: 4850,  // Budimas Scholarship Programme (RM4,850 / B40)
+  3: 11000,  // Yayasan Sime Darby Undergraduate Excellence (RM11,000)
+  19: 10000, // Biasiswa Siswi Safi 2026 (RM10,000)
+  30: 20000, // Future Leaders Scholarship (RM20,000)
+  31: 11000, // AIA Penyala Harapan Scholarship (RM11,000)
+};
+
+/**
+ * Explicit specialized programme keyword filters.
+ */
+export const EXPLICIT_PROGRAMME_RESTRICTIONS: Record<number, { keywords: string; label: string }> = {
+  54: { keywords: "civil|awam|structural", label: "Civil / Structural Engineering" }, // Gadang (Civil only)
+};
+
 export async function seedPublishedVersions(): Promise<void> {
   console.log("Seeding canonical published scholarship versions with rule trees...");
 
@@ -256,6 +288,76 @@ export async function seedPublishedVersions(): Promise<void> {
         }
       }
 
+      // Explicit Gender Restriction (e.g. Siswi Safi ID 19)
+      const genderReq = EXPLICIT_GENDER_CONFIG[sch.id];
+      if (genderReq) {
+        rules.push({
+          id: `rule-gender-${sch.id}`,
+          kind: "RULE",
+          selector: { domain: "personal", attribute: "gender" },
+          valueType: "string",
+          operator: "EQUALS",
+          expectedValue: genderReq,
+          requirementType: "mandatory",
+          evaluationMode: "deterministic",
+          title: `${genderReq === "female" ? "Female" : "Male"} Students Only`,
+        });
+      }
+
+      // Explicit Disability / OKU Restriction (e.g. YSD Special Needs ID 46)
+      const disabilityReq = EXPLICIT_DISABILITY_CONFIG[sch.id];
+      if (disabilityReq !== undefined) {
+        rules.push({
+          id: `rule-disability-${sch.id}`,
+          kind: "RULE",
+          selector: { domain: "eligibility", attribute: "isDisabledPerson" },
+          valueType: "boolean",
+          operator: "EQUALS",
+          expectedValue: disabilityReq,
+          requirementType: "mandatory",
+          evaluationMode: "deterministic",
+          title: "Registered OKU Cardholder Required",
+        });
+      }
+
+      // Explicit Household Income Cap (e.g. Budimas, YSD, Safi, Future Leaders, AIA)
+      const incomeCap = EXPLICIT_INCOME_CAPS[sch.id];
+      if (incomeCap) {
+        rules.push({
+          id: `rule-income-${sch.id}`,
+          kind: "RULE",
+          selector: { domain: "financial", attribute: "householdMonthlyIncome" },
+          valueType: "number",
+          operator: "LTE",
+          expectedValue: incomeCap,
+          requirementType: "mandatory",
+          evaluationMode: "deterministic",
+          title: `Household Monthly Income ≤ RM ${incomeCap.toLocaleString()}`,
+        });
+      }
+
+      // Explicit Specialized Programme Keywords (e.g. Gadang Civil Engineering ID 54)
+      const progReq = EXPLICIT_PROGRAMME_RESTRICTIONS[sch.id];
+      if (progReq) {
+        rules.push({
+          id: `rule-prog-${sch.id}`,
+          kind: "RULE",
+          selector: {
+            domain: "education",
+            filters: [],
+            quantifier: "CURRENT",
+            targetType: "attribute",
+            attribute: "programme",
+          },
+          valueType: "string",
+          operator: "CONTAINS",
+          expectedValue: progReq.keywords,
+          requirementType: "mandatory",
+          evaluationMode: "deterministic",
+          title: `Specialised Programme: ${progReq.label}`,
+        });
+      }
+
       const ruleTree: RuleGroup = {
         id: `tree-root-${sch.id}`,
         kind: "GROUP",
@@ -315,7 +417,7 @@ export async function seedPublishedVersions(): Promise<void> {
           nationalityType: natConfig.nationalityType,
           eligibleNationalities: natConfig.eligibleNationalities,
           currentPublishedVersionId: versionId,
-          status: "active",
+          status: sch.status === "expired" || sch.status === "inactive" ? sch.status : "active",
           updatedAt: new Date(),
         })
         .where(eq(scholarships.id, sch.id));
