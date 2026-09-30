@@ -232,6 +232,8 @@ export const scholarships = pgTable(
     minGpa: doublePrecision("min_gpa").default(0).notNull(),
     studyLevels: jsonb("study_levels").$type<string[]>().default([]),
     eligibleCourses: jsonb("eligible_courses").$type<string[]>().default([]),
+    nationalityType: text("nationality_type"), // 'MALAYSIAN_ONLY' | 'FOREIGN_ONLY' | 'OPEN_INTERNATIONAL' | 'SPECIFIC_COUNTRIES' (Explicit, no silent default)
+    eligibleNationalities: jsonb("eligible_nationalities").$type<string[]>(),
     amount: text("amount"),
     criteriaRaw: text("criteria_raw"),
     structuredCriteria: jsonb("structured_criteria").$type<Record<string, string | number | boolean>>().default({}),

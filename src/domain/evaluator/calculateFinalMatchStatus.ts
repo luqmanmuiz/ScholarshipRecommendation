@@ -30,8 +30,11 @@ export function calculateFinalMatchStatus(
     matchStatus = "NOT_ELIGIBLE";
   } else if (activeMandatoryDeterministic.some((e) => e.result === "UNKNOWN")) {
     matchStatus = "POTENTIAL_MATCH";
+  } else if (activeMandatoryDeterministic.length === 0 && mandatoryEvidence.length > 0) {
+    // If every mandatory rule was NOT_APPLICABLE, the scholarship requirements do not apply to this student
+    matchStatus = "NOT_ELIGIBLE";
   } else {
-    // All active mandatory deterministic criteria are PASS (or empty/N/A)
+    // All active mandatory deterministic criteria are PASS
     matchStatus = "ELIGIBLE";
   }
 

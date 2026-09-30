@@ -209,6 +209,22 @@ export function resolveEducationSelector(
           }
           break;
         }
+        case "level": {
+          if (rec.level) {
+            extractedValues.push(rec.level);
+          } else {
+            return { status: "MISSING", missingField: "educations.level" };
+          }
+          break;
+        }
+        case "fieldCategory": {
+          if (rec.fieldCategory) {
+            extractedValues.push(rec.fieldCategory);
+          } else {
+            return { status: "MISSING", missingField: "educations.fieldCategory" };
+          }
+          break;
+        }
         case "studyYear": {
           if (rec.studyYear !== undefined && rec.studyYear !== null) {
             extractedValues.push(rec.studyYear);

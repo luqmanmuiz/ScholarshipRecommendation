@@ -182,6 +182,8 @@ export const EducationFilterSchema = z.object({
 export type EducationFilter = z.infer<typeof EducationFilterSchema>;
 
 export const GeneralEducationAttributeEnum = z.enum([
+  "level",
+  "fieldCategory",
   "studyYear",
   "studySemester",
   "cgpa",
